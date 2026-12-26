@@ -34,6 +34,11 @@ nav{border-top:1px solid #8883}nav button{flex:1;max-width:160px;border-color:tr
 @media(hover:hover){.grp:hover .alt{display:grid}}
 .serit{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px}.serit .tile{flex:0 0 140px;align-self:start}
 .bas{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.bas h2{margin:0;font-size:20px}
+header,main,footer{max-width:none;padding-left:clamp(16px,4vw,64px);padding-right:clamp(16px,4vw,64px)}
+header{padding-top:12px;padding-bottom:12px}#menu{right:clamp(16px,4vw,64px);top:62px}#ara{max-width:640px;margin:0 auto;padding:11px 20px}#giris{margin-left:auto}
+.bas{margin:36px 0 10px}.bas h2{font-size:24px}.serit{gap:22px;scroll-snap-type:x proximity}.serit .tile{flex-basis:clamp(140px,13vw,210px);scroll-snap-align:start;scroll-margin:2px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(clamp(140px,13vw,200px),1fr));gap:30px 22px}
+.tile>div:not(.cov){margin-top:8px;font-weight:600}.tile small{opacity:.7}
 </style></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
