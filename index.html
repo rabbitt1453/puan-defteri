@@ -31,20 +31,22 @@ let db,user=null,view='k',cat='',seq=0,timer;
 const star=n=>n>0?'★ '+(+n).toFixed(1):'';
 const say=t=>$('durum').textContent=t;
 const check=({data,error})=>{if(error)throw error;return data};
+const tile=i=>el('button',{className:'tile',onclick:()=>open(i)},cover(i),el('div',{},i.title),el('small',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)));
 async function load(){const my=++seq,q=$('ara').value.trim();say('Yükleniyor…');
 try{let list,mine=[];
 if(user)mine=check(await db.from('reviews').select('*,items(*)').eq('user_id',user.id));
 if(view==='k'){let s=db.from('item_stats').select('*').order('score',{ascending:false}).limit(60);
 if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=check(await s);
-const get=u=>fetch(u).then(r=>r.ok?r.json():[]).catch(()=>[]),e=encodeURIComponent(q);
+let failed=false;const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{failed=true;return[]}),e=encodeURIComponent(q);
 const calls=[];if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
 if(q&&(!cat||cat==='Şarkı'||cat==='Albüm'))calls.push(get('/api/music?type='+(cat==='Albüm'?'album':'song')+'&q='+e));
-const t=(await Promise.all(calls)).flat();
-list=list.concat(t.filter(x=>(!cat||x.type===cat)&&!list.some(i=>i.id===x.id)))}
+if(my!==seq)return;$('liste').replaceChildren(...list.map(tile));say(calls.length?'Aranıyor…':'');
+await Promise.all(calls.map(p=>p.then(t=>{if(my!==seq)return;const n=t.filter(x=>(!cat||x.type===cat)&&!list.some(i=>i.id===x.id));list.push(...n);$('liste').append(...n.map(tile))})));
+if(my===seq&&failed){say('Bazı sonuçlar gelmedi, birazdan tekrar ara.');return}}
 else list=mine.filter(r=>view==='l'?r.wish:r.rating>0||r.body).map(r=>({...r.items,score:r.rating})).filter(i=>(!cat||i.type===cat)&&i.title.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
 if(my!==seq)return;
 say(view!=='k'&&!user?'Bunu görmek için giriş yap.':list.length?'':'Burada henüz bir şey yok.');
-$('liste').replaceChildren(...list.map(i=>el('button',{className:'tile',onclick:()=>open(i)},cover(i),el('div',{},i.title),el('small',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)))))
+if(view!=='k')$('liste').replaceChildren(...list.map(tile));
 }catch(e){if(my===seq)say('Yüklenemedi: '+e.message)}}
 function cover(i){const sq=i.type==='Şarkı'||i.type==='Albüm'?' sq':'',text=()=>el('div',{className:'cov'+sq},i.title);
 if(!i.poster)return text();const img=el('img',{className:'cov'+sq,src:i.poster,alt:'',loading:'lazy'});img.onerror=()=>img.replaceWith(text());return img}
@@ -69,6 +71,7 @@ const type=el('select',{},...['Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer
 dlg.replaceChildren(close(),el('h2',{textContent:'Yeni ekle'}),el('div',{className:'row'},type,title,creator),el('button',{className:'main',textContent:'Devam',onclick:()=>{const t=title.value.trim(),c=creator.value.trim();if(t)open({id:[type.value,t,c].join('|').toLocaleLowerCase('tr').slice(0,200),type:type.value,title:t,creator:c,year:'',poster:null})}}));dlg.showModal()};
 $('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>el('button',{textContent:c||'Hepsi',ariaPressed:String(!c),onclick:e=>{cat=c;[...$('kat').children].forEach(b=>b.ariaPressed=String(b===e.target));load()}})));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));load()});
+$('ara').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(timer);load()}};
 $('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 (async()=>{try{const c=await(await fetch('/api/config')).json();db=supabase.createClient(c.url,c.key);
 db.auth.onAuthStateChange((_,s)=>{user=s?.user||null;$('giris').textContent=user?'Çıkış':'Giriş';setTimeout(load)});
