@@ -180,7 +180,9 @@ ciz(d);ek.replaceChildren();if(d.hata)ek.textContent='Ayrıntılar alınamadı, 
 if(d.image&&i.id.startsWith('tmdb-'))ek.append(el('img',{className:'afis',src:d.image,alt:''}));
 const video=k=>el('iframe',{className:'video',src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(k),allow:'encrypted-media; fullscreen',title:'Video'});
 if(d.trailer||d.video)ek.append(el('h2',{textContent:d.trailer?'Fragman':'Dinle'}),video(d.trailer||d.video));
-if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),el('audio',{controls:true,src:d.preview}),el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'})));
+if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),el('audio',{controls:true,autoplay:true,src:d.preview}),el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'})));
+if(i.id.startsWith('mb-song-')&&!d.preview&&!d.video&&!d.hata)ek.append(el('p',{textContent:'Bu şarkının önizlemesi bulunamadı.'}));
+if(i.id.startsWith('mb-album-')&&!d.tracks?.length&&!d.hata)ek.append(el('p',{textContent:'Bu albümün şarkı listesi alınamadı.'}));
 if(i.type==='Şarkı')ek.append(el('p',{},...[['Spotify’da ara','https://open.spotify.com/search/'],['YouTube’da ara','https://www.youtube.com/results?search_query=']].flatMap(([t,u])=>[el('a',{href:u+encodeURIComponent(i.creator+' '+i.title),target:'_blank',rel:'noopener',textContent:t}),'  '])));
 if(d.tracks?.length)ek.append(el('h2',{textContent:'Şarkılar'}),el('ol',{className:'parcalar'},...d.tracks.map(t=>el('li',{},el('button',{textContent:t.title,onclick:()=>open(t)})))))}
 function login(uye){const mail=el('input',{type:'email',placeholder:'E-posta adresin',autocomplete:'email'}),sifre=el('input',{type:'password',placeholder:uye?'Şifre (en az 8 karakter)':'Şifre',autocomplete:uye?'new-password':'current-password'}),msg=el('p',{role:'status'});
@@ -257,7 +259,7 @@ $('ara').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(timer);load()}};
 $('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 route();
 (async()=>{try{const c=await(await fetch('/api/config')).json();db=supabase.createClient(c.url,c.key);
-db.auth.onAuthStateChange((event,s)=>{user=s?.user||null;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;admin=user?(await db.rpc('is_admin')).data===true:false;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
+db.auth.onAuthStateChange((event,s)=>{const ayni=event!=='INITIAL_SESSION'&&(s?.user?.id||null)===(user?.id||null);user=s?.user||null;if(ayni&&event!=='USER_UPDATED')return;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;admin=user?(await db.rpc('is_admin')).data===true:false;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
 $('giris').onclick=()=>user?$('menu').hidden=!$('menu').hidden:login(false);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#giris'))$('menu').hidden=true})}catch(e){say('Ayarlar eksik. README’deki ortam değişkenlerini kontrol et.')}})();
 </script></body></html>
