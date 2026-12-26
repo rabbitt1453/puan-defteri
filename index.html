@@ -16,10 +16,11 @@ button{cursor:pointer;flex:none}[aria-pressed=true],.main{background:var(--acc);
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:8px;background:var(--card)}
 img.cov{padding:0;display:block}
 .grid{align-items:start}
+.cov.sq{aspect-ratio:1}
 </style></head><body>
 <header><div class="row"><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div class="row" id="kat"></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div class="grid" id="liste"></div></main>
-<footer><small>Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+<footer><small>Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
 <nav><button data-v="k" aria-pressed="true">Keşfet</button><button data-v="l">Listem</button><button data-v="d">Defterim</button></nav>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -35,13 +36,18 @@ try{let list,mine=[];
 if(user)mine=check(await db.from('reviews').select('*,items(*)').eq('user_id',user.id));
 if(view==='k'){let s=db.from('item_stats').select('*').order('score',{ascending:false}).limit(60);
 if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=check(await s);
-const t=await fetch('/api/search?q='+encodeURIComponent(q)).then(r=>r.ok?r.json():[]).catch(()=>[]);
+const get=u=>fetch(u).then(r=>r.ok?r.json():[]).catch(()=>[]),e=encodeURIComponent(q);
+const calls=[];if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
+if(q&&(!cat||cat==='Şarkı'||cat==='Albüm'))calls.push(get('/api/music?type='+(cat==='Albüm'?'album':'song')+'&q='+e));
+const t=(await Promise.all(calls)).flat();
 list=list.concat(t.filter(x=>(!cat||x.type===cat)&&!list.some(i=>i.id===x.id)))}
 else list=mine.filter(r=>view==='l'?r.wish:r.rating>0||r.body).map(r=>({...r.items,score:r.rating})).filter(i=>(!cat||i.type===cat)&&i.title.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
 if(my!==seq)return;
 say(view!=='k'&&!user?'Bunu görmek için giriş yap.':list.length?'':'Burada henüz bir şey yok.');
-$('liste').replaceChildren(...list.map(i=>el('button',{className:'tile',onclick:()=>open(i)},i.poster?el('img',{className:'cov',src:i.poster,alt:'',loading:'lazy'}):el('div',{className:'cov'},i.title),el('div',{},i.title),el('small',{},[i.type,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)))))
+$('liste').replaceChildren(...list.map(i=>el('button',{className:'tile',onclick:()=>open(i)},cover(i),el('div',{},i.title),el('small',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)))))
 }catch(e){if(my===seq)say('Yüklenemedi: '+e.message)}}
+function cover(i){const sq=i.type==='Şarkı'||i.type==='Albüm'?' sq':'',text=()=>el('div',{className:'cov'+sq},i.title);
+if(!i.poster)return text();const img=el('img',{className:'cov'+sq,src:i.poster,alt:'',loading:'lazy'});img.onerror=()=>img.replaceWith(text());return img}
 const close=()=>el('button',{textContent:'Kapat',onclick:()=>dlg.close()});
 async function open(i){let rows;try{rows=check(await db.from('reviews').select('*').eq('item_id',i.id).order('updated_at',{ascending:false}).limit(50))}catch(e){return say('Açılamadı: '+e.message)}
 const m=rows.find(r=>r.user_id===user?.id)||{};
@@ -52,7 +58,7 @@ check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}
 localStorage.name=name.value;
 check(await db.from('reviews').upsert({user_id:user.id,item_id:i.id,author:name.value.trim()||'İsimsiz',rating:+rating.value,body:body.value.trim(),wish:wish.checked,updated_at:new Date().toISOString()}));
 dlg.close();load()}catch(e){msg.textContent='Kaydedilemedi: '+e.message}};
-dlg.replaceChildren(close(),el('h2',{textContent:i.title}),el('div',{className:'row'},rating,name),body,el('label',{},wish,' Listemde dursun'),el('div',{className:'row'},el('button',{className:'main',textContent:'Kaydet',onclick:save}),msg),
+dlg.replaceChildren(close(),el('h2',{textContent:i.title}),el('p',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')),el('div',{className:'row'},rating,name),body,el('label',{},wish,' Listemde dursun'),el('div',{className:'row'},el('button',{className:'main',textContent:'Kaydet',onclick:save}),msg),
 ...rows.filter(r=>r.rating>0||r.body).map(r=>el('div',{className:'rev'},`${r.author} ${star(r.rating)}\n${r.body}`)));
 if(!dlg.open)dlg.showModal()}
 function login(){const mail=el('input',{type:'email',placeholder:'E-posta adresin'}),msg=el('p');
@@ -63,7 +69,7 @@ const type=el('select',{},...['Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer
 dlg.replaceChildren(close(),el('h2',{textContent:'Yeni ekle'}),el('div',{className:'row'},type,title,creator),el('button',{className:'main',textContent:'Devam',onclick:()=>{const t=title.value.trim(),c=creator.value.trim();if(t)open({id:[type.value,t,c].join('|').toLocaleLowerCase('tr').slice(0,200),type:type.value,title:t,creator:c,year:'',poster:null})}}));dlg.showModal()};
 $('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>el('button',{textContent:c||'Hepsi',ariaPressed:String(!c),onclick:e=>{cat=c;[...$('kat').children].forEach(b=>b.ariaPressed=String(b===e.target));load()}})));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));load()});
-$('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,350)};
+$('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 (async()=>{try{const c=await(await fetch('/api/config')).json();db=supabase.createClient(c.url,c.key);
 db.auth.onAuthStateChange((_,s)=>{user=s?.user||null;$('giris').textContent=user?'Çıkış':'Giriş';setTimeout(load)});
 $('giris').onclick=()=>user?db.auth.signOut():login()}catch(e){say('Ayarlar eksik. README’deki ortam değişkenlerini kontrol et.')}})();
