@@ -26,7 +26,7 @@ nav{border-top:1px solid #8883}nav button{flex:1;max-width:160px;border-color:tr
 .av.big{width:88px;height:88px;font-size:34px}#giris.hesap{padding:0;border:0;background:none}
 #menu{position:absolute;right:max(16px,calc(50% - 484px));top:54px;background:var(--card);border:1px solid #8884;border-radius:12px;padding:8px;min-width:180px;box-shadow:0 10px 30px #0006}
 #menu:not([hidden]){display:grid;gap:4px}#menu button{border:0;text-align:left}
-@media(max-width:520px){header b{display:none}}
+
 #yan{position:fixed;top:0;bottom:0;left:0;z-index:20;width:260px;overflow-y:auto;padding:16px;background:var(--card);box-shadow:8px 0 30px #0006;transform:translateX(-110%);transition:transform .2s}
 #yan.acik{transform:none}#perde{position:fixed;inset:0;z-index:15;background:#0007}
 .grp{display:grid;grid-template-columns:1fr auto;gap:2px}#yan button{border:0;border-radius:10px;text-align:left}
@@ -39,11 +39,16 @@ header{padding-top:12px;padding-bottom:12px}#menu{right:clamp(16px,4vw,64px);top
 .bas{margin:36px 0 10px}.bas h2{font-size:24px}.serit{gap:22px;scroll-snap-type:x proximity}.serit .tile{flex-basis:clamp(140px,13vw,210px);scroll-snap-align:start;scroll-margin:2px}
 .grid{grid-template-columns:repeat(auto-fill,minmax(clamp(140px,13vw,200px),1fr));gap:30px 22px}
 .tile>div:not(.cov){margin-top:8px;font-weight:600}.tile small{opacity:.7}
+header,main,footer{padding-left:max(24px,calc(50% - 680px));padding-right:max(24px,calc(50% - 680px))}#menu{right:max(24px,calc(50% - 680px))}
+#ev{border:0;background:none;padding:4px 0}#linkler{display:flex;gap:2px}#linkler button{border:0;background:none;font-weight:600}#linkler [aria-pressed=true]{background:var(--acc)}
+#ara{max-width:none;margin:0 8px}
+@media(max-width:1000px){#linkler{display:none}}
+@media(max-width:520px){header,main,footer{padding-left:12px;padding-right:12px}header b{font-size:15px}#ara{margin:0}}
 </style></head><body>
-<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
+<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
 <footer><small>Kitap verisi: Open Library. Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
-<nav><button data-v="k" aria-pressed="true">⌂ Keşfet</button><button data-v="l">♡ Listem</button><button data-v="d">★ Defterim</button></nav>
+<nav><button data-v="k" aria-pressed="true">⌂ Keşfet</button><button data-v="l">♡ Listem</button><button data-v="d">☺ Profilim</button></nav>
 <div id="perde" hidden></div><aside id="yan" inert><h2>Kategoriler</h2><div id="kat"></div></aside>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -125,17 +130,23 @@ const GENRES={Film:{Aksiyon:28,Komedi:35,Romantik:10749,'Bilim Kurgu':878,Korku:
 const drawer=on=>{$('yan').classList.toggle('acik',on);$('yan').inert=!on;$('perde').hidden=!on};
 $('ac').onclick=()=>drawer(true);$('perde').onclick=()=>drawer(false);document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)});
 function pick(c,g=''){cat=c;genre=g;view='k';$('ara').value='';history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x.dataset.v==='k'));
-document.querySelectorAll('#kat [data-c]').forEach(x=>x.ariaPressed=String(x.dataset.c===c&&x.dataset.g===String(g)));drawer(false);scrollTo(0,0);load()}
+document.querySelectorAll('[data-c]').forEach(x=>x.ariaPressed=String(x.dataset.c===c&&x.dataset.g===String(g)));drawer(false);scrollTo(0,0);load()}
 const item=(label,c,g='')=>{const b=el('button',{textContent:label,ariaPressed:String(!c),onclick:()=>pick(c,g)});b.dataset.c=c;b.dataset.g=g;return b};
 $('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>{const box=el('div',{className:'grp'},item(c||'Ana sayfa',c));
 if(GENRES[c])box.append(el('button',{textContent:'▾',ariaLabel:c+' türleri',onclick:()=>box.classList.toggle('acik')}),el('div',{className:'alt'},...Object.entries(GENRES[c]).map(([n,id])=>item(n,c,id))));return box}));
+$('ev').onclick=()=>pick('');
+for(const[c,n]of[['Film','Filmler'],['Dizi','Diziler'],['Şarkı','Şarkılar'],['Albüm','Albümler'],['Kitap','Kitaplar']]){const b=item(n,c);b.ariaPressed='false';$('linkler').append(b)}
+let armed=true;document.addEventListener('mousemove',e=>{if(!matchMedia('(hover:hover)').matches||dlg.open)return;const acik=$('yan').classList.contains('acik');
+if(e.clientX>90)armed=true;
+if(!acik&&armed&&e.clientX<40&&e.clientY>80){armed=false;drawer(true);$('perde').hidden=true}
+else if(acik&&$('perde').hidden&&e.clientX>320)drawer(false)});
 async function home(my){say('');$('liste').replaceChildren();
 const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
 source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
 const api=k=>()=>fetch('/api/home?k='+k).then(r=>{if(!r.ok)throw 0;return r.json()});
 row('Sitede en çok puanlananlar','',async()=>check(await db.from('item_stats').select('*').gt('votes',0).order('votes',{ascending:false}).limit(20)));
 row('Popüler Filmler','Film',api('movie'));row('Popüler Diziler','Dizi',api('tv'));row('Popüler Şarkılar','Şarkı',api('song'));row('Popüler Albümler','Albüm',api('album'));row('Haftanın Kitapları','Kitap',api('book'))}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='k'){cat='';genre=''}history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));load()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='k')return pick('');view=b.dataset.v;if(view==='k'){cat='';genre=''}history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));load()});
 $('ara').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(timer);load()}};
 $('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 route();
