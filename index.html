@@ -1,6 +1,4 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puan Defteri</title>
-  img.cov{padding:0;display:block}
-.grid{align-items:start}
 <style>
 :root{--bg:#eef0f7;--card:#fff;--ink:#191733;--acc:#3b35d6;--star:#c77700;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#15142a;--card:#201e3b;--ink:#eeedfb;--acc:#9d98ff;--star:#ffb93d}}
@@ -16,6 +14,8 @@ button{cursor:pointer;flex:none}[aria-pressed=true],.main{background:var(--acc);
 .s{color:var(--star)}dialog{background:var(--bg);color:var(--ink);border:0;border-radius:14px;width:min(540px,94vw)}dialog::backdrop{background:#0009}
 .rev{background:var(--card);padding:10px;border-radius:8px;margin:8px 0;white-space:pre-wrap}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:8px;background:var(--card)}
+img.cov{padding:0;display:block}
+.grid{align-items:start}
 </style></head><body>
 <header><div class="row"><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div class="row" id="kat"></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div class="grid" id="liste"></div></main>
