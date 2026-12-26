@@ -27,29 +27,38 @@ nav{border-top:1px solid #8883}nav button{flex:1;max-width:160px;border-color:tr
 #menu{position:absolute;right:max(16px,calc(50% - 484px));top:54px;background:var(--card);border:1px solid #8884;border-radius:12px;padding:8px;min-width:180px;box-shadow:0 10px 30px #0006}
 #menu:not([hidden]){display:grid;gap:4px}#menu button{border:0;text-align:left}
 @media(max-width:520px){header b{display:none}}
+#yan{position:fixed;top:0;bottom:0;left:0;z-index:20;width:260px;overflow-y:auto;padding:16px;background:var(--card);box-shadow:8px 0 30px #0006;transform:translateX(-110%);transition:transform .2s}
+#yan.acik{transform:none}#perde{position:fixed;inset:0;z-index:15;background:#0007}
+.grp{display:grid;grid-template-columns:1fr auto;gap:2px}#yan button{border:0;border-radius:10px;text-align:left}
+.alt{display:none;grid-column:1/-1;padding-left:14px}.grp.acik .alt{display:grid}
+@media(hover:hover){.grp:hover .alt{display:grid}}
+.serit{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px}.serit .tile{flex:0 0 140px;align-self:start}
+.bas{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.bas h2{margin:0;font-size:20px}
 </style></head><body>
-<header><div class="row"><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div><div class="row" id="kat"></div></header>
-<main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div class="grid" id="liste"></div></main>
+<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
+<main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
 <footer><small>Kitap verisi: Open Library. Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
 <nav><button data-v="k" aria-pressed="true">⌂ Keşfet</button><button data-v="l">♡ Listem</button><button data-v="d">★ Defterim</button></nav>
+<div id="perde" hidden></div><aside id="yan" inert><h2>Kategoriler</h2><div id="kat"></div></aside>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),dlg=$('dlg');
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.filter(Boolean));return e};
-let db,user=null,view='k',me=null,pid='',cat='',seq=0,timer;
+let db,user=null,view='k',genre='',me=null,pid='',cat='',seq=0,timer;
 const star=n=>n>0?'★ '+(+n).toFixed(1):'';
 const say=t=>$('durum').textContent=t;
 const check=({data,error})=>{if(error)throw error;return data};
 const tile=i=>el('button',{className:'tile',onclick:()=>open(i)},cover(i),el('div',{},i.title),el('small',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)));
 async function load(){const my=++seq,q=$('ara').value.trim();say('Yükleniyor…');
 try{let list,mine=[];
-const uid=view==='u'?pid:user?.id;$('profil').replaceChildren();
+const uid=view==='u'?pid:user?.id;$('profil').replaceChildren();$('satir').replaceChildren();
+if(view==='k'&&!q&&!cat)return home(my);
 if(view!=='k'){$('liste').replaceChildren();if(uid)mine=check(await db.from('reviews').select('*,items(*)').eq('user_id',uid).order('updated_at',{ascending:false}))}
 if(view==='k'){let s=db.from('item_stats').select('*').order('score',{ascending:false}).limit(60);
-if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=check(await s);
+if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=genre&&!q?[]:check(await s);
 let failed=false;const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{failed=true;return[]}),e=encodeURIComponent(q);
-const calls=[];if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
+const calls=[];if(!q){if(KIND[cat])calls.push(get('/api/home?k='+KIND[cat]+'&genre='+genre))}else if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
 if(q&&(!cat||cat==='Şarkı'||cat==='Albüm'))calls.push(get('/api/music?type='+(cat==='Albüm'?'album':'song')+'&q='+e));
 if(q&&(!cat||cat==='Kitap'))calls.push(get('/api/books?q='+e));
 if(my!==seq)return;$('liste').replaceChildren(...list.map(tile));say(calls.length?'Aranıyor…':'');
@@ -106,8 +115,22 @@ if(!dlg.open)dlg.showModal()}
 $('ekle').onclick=()=>{if(!user)return login();
 const type=el('select',{},...['Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(t=>el('option',{textContent:t}))),title=el('input',{placeholder:'Adı',maxLength:200}),creator=el('input',{placeholder:'Sanatçı, yazar…',maxLength:100});
 dlg.replaceChildren(close(),el('h2',{textContent:'Yeni ekle'}),el('div',{className:'row'},type,title,creator),el('button',{className:'main',textContent:'Devam',onclick:()=>{const t=title.value.trim(),c=creator.value.trim();if(t)open({id:[type.value,t,c].join('|').toLocaleLowerCase('tr').slice(0,200),type:type.value,title:t,creator:c,year:'',poster:null})}}));dlg.showModal()};
-$('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>el('button',{textContent:c||'Hepsi',ariaPressed:String(!c),onclick:e=>{cat=c;[...$('kat').children].forEach(b=>b.ariaPressed=String(b===e.target));load()}})));
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));load()});
+const KIND={Film:'movie',Dizi:'tv',Şarkı:'song',Albüm:'album',Kitap:'book'};
+const GENRES={Film:{Aksiyon:28,Komedi:35,Romantik:10749,'Bilim Kurgu':878,Korku:27,Gerilim:53,Dram:18,Animasyon:16},Dizi:{'Aksiyon & Macera':10759,Komedi:35,Dram:18,Suç:80,'Bilim Kurgu & Fantazi':10765,Animasyon:16,Belgesel:99}};
+const drawer=on=>{$('yan').classList.toggle('acik',on);$('yan').inert=!on;$('perde').hidden=!on};
+$('ac').onclick=()=>drawer(true);$('perde').onclick=()=>drawer(false);document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)});
+function pick(c,g=''){cat=c;genre=g;view='k';$('ara').value='';history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x.dataset.v==='k'));
+document.querySelectorAll('#kat [data-c]').forEach(x=>x.ariaPressed=String(x.dataset.c===c&&x.dataset.g===String(g)));drawer(false);scrollTo(0,0);load()}
+const item=(label,c,g='')=>{const b=el('button',{textContent:label,ariaPressed:String(!c),onclick:()=>pick(c,g)});b.dataset.c=c;b.dataset.g=g;return b};
+$('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>{const box=el('div',{className:'grp'},item(c||'Ana sayfa',c));
+if(GENRES[c])box.append(el('button',{textContent:'▾',ariaLabel:c+' türleri',onclick:()=>box.classList.toggle('acik')}),el('div',{className:'alt'},...Object.entries(GENRES[c]).map(([n,id])=>item(n,c,id))));return box}));
+async function home(my){say('');$('liste').replaceChildren();
+const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
+source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
+const api=k=>()=>fetch('/api/home?k='+k).then(r=>{if(!r.ok)throw 0;return r.json()});
+row('Sitede en çok puanlananlar','',async()=>check(await db.from('item_stats').select('*').gt('votes',0).order('votes',{ascending:false}).limit(20)));
+row('Popüler Filmler','Film',api('movie'));row('Popüler Diziler','Dizi',api('tv'));row('Popüler Şarkılar','Şarkı',api('song'));row('Popüler Albümler','Albüm',api('album'));row('Haftanın Kitapları','Kitap',api('book'))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(view==='k'){cat='';genre=''}history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));load()});
 $('ara').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(timer);load()}};
 $('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 route();
