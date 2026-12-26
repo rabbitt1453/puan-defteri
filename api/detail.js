@@ -11,11 +11,12 @@ module.exports = async (req, res) => {
   try {
     let out = {}, m;
     if ((m = id.match(/^tmdb-(movie|tv)-(\d+)$/))) {
-      const d = await get(`https://api.themoviedb.org/3/${m[1]}/${m[2]}?language=tr-TR&append_to_response=credits,videos&include_video_language=tr,en,null`, { Authorization: `Bearer ${process.env.TMDB_TOKEN}` });
+      const d = await get(`https://api.themoviedb.org/3/${m[1]}/${m[2]}?language=tr-TR&append_to_response=credits,videos,images&include_video_language=tr,en,null&include_image_language=null`, { Authorization: `Bearer ${process.env.TMDB_TOKEN}` });
       const names = a => (a || []).map(x => x.name).join(', ');
       out = {
         base: { type: m[1] === 'movie' ? 'Film' : 'Dizi', title: d.title || d.name, creator: '', year: (d.release_date || d.first_air_date || '').slice(0, 4), poster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : null },
         trailer: d.videos?.results.find(v => v.site === 'YouTube' && v.type === 'Trailer')?.key,
+        shots: (d.images?.backdrops || []).slice(1, 7).map(x => `https://image.tmdb.org/t/p/w500${x.file_path}`),
         image: d.backdrop_path ? `https://image.tmdb.org/t/p/w780${d.backdrop_path}` : null,
         text: d.overview,
         rows: [[m[1] === 'movie' ? 'Yönetmen' : 'Yaratan', names(m[1] === 'movie' ? d.credits.crew.filter(c => c.job === 'Director') : d.created_by)],
