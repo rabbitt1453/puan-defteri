@@ -82,7 +82,7 @@ button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-
 <script>
 const $=i=>document.getElementById(i),dlg=$('dlg');
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.filter(Boolean));return e};
-let db,user=null,view='k',genre='',me=null,pid='',cat='',seq=0,timer;
+let db,user=null,view='k',admin=false,genre='',me=null,pid='',cat='',seq=0,timer;
 const star=n=>n>0?'★ '+(+n).toFixed(1):'';
 const say=t=>$('durum').textContent=t;
 const check=({data,error})=>{if(error)throw error;return data};
@@ -110,6 +110,11 @@ if(view!=='k')$('liste').replaceChildren(...list.map(tile));
 }catch(e){if(my===seq)say('Yüklenemedi: '+e.message)}}
 function cover(i){const sq=i.type==='Şarkı'||i.type==='Albüm'?' sq':'',text=()=>el('div',{className:'cov'+sq},i.title);
 if(!i.poster)return text();const img=el('img',{className:'cov'+sq,src:i.poster,alt:'',loading:'lazy'});const yedek=[...(i.alts||[])];img.onerror=()=>{const u=yedek.shift();if(u){i.poster=u;img.src=u}else img.replaceWith(text())};return img}
+async function yonetim(uid){$('profil').append(el('div',{className:'row'},
+yonet('Fotoğrafı kaldır',async()=>{await db.storage.from('avatars').remove([uid+'/a.jpg']);return db.from('profiles').update({avatar:null}).eq('user_id',uid)}),
+yonet('Adı sıfırla',async()=>{const n='üye-'+uid.slice(0,8),x=await db.from('profiles').update({name:n}).eq('user_id',uid);return x}),
+yonet('Kullanıcıyı engelle',()=>db.from('banned').upsert({user_id:uid},{ignoreDuplicates:true})),
+yonet('Engeli kaldır',()=>db.from('banned').delete().eq('user_id',uid))))}
 async function profile(uid,rows){const my=seq,who=(await db.from('profiles').select('*').eq('user_id',uid).maybeSingle()).data;if(my!==seq)return;const shown=rows.filter(r=>r.rating>0||r.body),p=shown.filter(r=>r.rating>0);
 const counts=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...counts);
 const msg=el('span',{role:'status'}),url=location.origin+'/#u-'+uid;
@@ -117,7 +122,7 @@ $('profil').replaceChildren(el('div',{className:'row'},avatar(who,shown[0]?.auth
 el('p',{},`${p.length} puan, ${shown.filter(r=>r.body).length} yorum, ortalama ${p.length?(p.reduce((a,r)=>a+ +r.rating,0)/p.length).toFixed(1):'-'}`),
 el('div',{className:'hist'},...counts.map((c,n)=>{const bar=el('i',{title:`${(n+1)/2} yıldız: ${c}`});bar.style.height=Math.max(4,c/max*100)+'%';return bar})),
 el('div',{className:'row'},el('button',{textContent:'Profil bağlantısını kopyala',onclick:()=>navigator.clipboard.writeText(url).then(()=>msg.textContent='Kopyalandı',()=>msg.textContent=url)}),msg),
-...shown.filter(r=>r.body).slice(0,5).map(r=>el('div',{className:'rev'},`${r.items.title} ${star(r.rating)}\n${r.body}`)))}
+...shown.filter(r=>r.body).slice(0,5).map(r=>el('div',{className:'rev'},`${r.items.title} ${star(r.rating)}\n${r.body}`)));if(admin&&uid!==user?.id)yonetim(uid)}
 function route(){const m=location.hash.match(/^#u-([0-9a-f-]{36})$/);if(!m)return false;view='u';pid=m[1];document.querySelectorAll('nav button').forEach(b=>b.ariaPressed='false');return true}
 window.onhashchange=()=>{if(route()){scrollTo(0,0);load()}};
 const avatar=(p,name,big)=>{const c='av'+(big?' big':'');return p?.avatar?el('img',{className:c,src:p.avatar,alt:''}):el('span',{className:c,textContent:(p?.name||name||'?')[0].toLocaleUpperCase('tr')})};
@@ -134,6 +139,7 @@ me=check(await db.from('profiles').upsert({user_id:user.id,name:n,avatar:url}).s
 check(await db.from('reviews').update({author:n}).eq('user_id',user.id));dlg.close();header();load()}
 catch(e){msg.textContent=e.code==='23505'?'Bu ad alınmış.':'Kaydedilemedi: '+e.message;save.disabled=false}}});
 dlg.replaceChildren(close(),el('h2',{textContent:'Profilin'}),avatar(me,user.email,true),el('p',{},'Fotoğraf seç'),file,el('div',{className:'row'},name,save),msg);if(!dlg.open)dlg.showModal()}
+const yonet=(label,is)=>el('button',{textContent:label,onclick:async()=>{if(!confirm(label+': emin misin?'))return;const{error}=await is();if(error)return alert(error.message);dlg.close();load()}});
 const close=()=>el('button',{textContent:'Kapat',onclick:()=>dlg.close()});
 async function open(i){let rows;try{rows=check(await db.from('reviews').select('*').eq('item_id',i.id).order('updated_at',{ascending:false}).limit(50))}catch(e){return say('Açılamadı: '+e.message)}
 const who=(await db.from('profiles').select('*').in('user_id',rows.map(r=>r.user_id))).data||[];
@@ -145,7 +151,8 @@ check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}
 check(await db.from('reviews').upsert({user_id:user.id,item_id:i.id,author:me?.name||'İsimsiz',rating:+rating.value,body:body.value.trim(),wish:wish.checked,updated_at:new Date().toISOString()}));
 dlg.close();load()}catch(e){msg.textContent='Kaydedilemedi: '+e.message}};
 dlg.replaceChildren(close(),el('h2',{textContent:i.title}),el('p',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')),el('div',{className:'row'},rating),body,el('label',{},wish,' Listemde dursun'),el('div',{className:'row'},el('button',{className:'main',textContent:'Kaydet',onclick:save}),msg),
-...rows.filter(r=>r.rating>0||r.body).map(r=>el('div',{className:'rev'},avatar(who.find(w=>w.user_id===r.user_id),r.author),' ',el('button',{textContent:r.author,onclick:()=>{dlg.close();location.hash='u-'+r.user_id}}),` ${star(r.rating)}\n${r.body}`)));
+...rows.filter(r=>r.rating>0||r.body).map(r=>el('div',{className:'rev'},avatar(who.find(w=>w.user_id===r.user_id),r.author),' ',el('button',{textContent:r.author,onclick:()=>{dlg.close();location.hash='u-'+r.user_id}}),` ${star(r.rating)}\n${r.body}`,admin&&el('p',{},yonet('Yorumu sil',()=>db.from('reviews').delete().eq('user_id',r.user_id).eq('item_id',r.item_id))))));
+if(admin)dlg.append(yonet('Bu kaydı ve tüm yorumlarını sil',()=>db.from('items').delete().eq('id',i.id)));
 if(!dlg.open)dlg.showModal()}
 function login(){const mail=el('input',{type:'email',placeholder:'E-posta adresin'}),msg=el('p');
 dlg.replaceChildren(close(),el('h2',{textContent:'Giriş yap'}),el('div',{className:'row'},mail,el('button',{className:'main',textContent:'Bağlantı gönder',onclick:async()=>{const{error}=await db.auth.signInWithOtp({email:mail.value,options:{emailRedirectTo:location.origin}});msg.textContent=error?error.message:'E-postandaki bağlantıya tıkla.'}})),msg);
@@ -213,7 +220,7 @@ $('ara').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(timer);load()}};
 $('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 route();
 (async()=>{try{const c=await(await fetch('/api/config')).json();db=supabase.createClient(c.url,c.key);
-db.auth.onAuthStateChange((event,s)=>{user=s?.user||null;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
+db.auth.onAuthStateChange((event,s)=>{user=s?.user||null;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;admin=user?(await db.rpc('is_admin')).data===true:false;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
 $('giris').onclick=()=>user?$('menu').hidden=!$('menu').hidden:login();
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#giris'))$('menu').hidden=true})}catch(e){say('Ayarlar eksik. README’deki ortam değişkenlerini kontrol et.')}})();
 </script></body></html>
