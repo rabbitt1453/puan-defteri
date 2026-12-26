@@ -20,7 +20,7 @@ img.cov{padding:0;display:block}
 </style></head><body>
 <header><div class="row"><b>Puan Defteri</b><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div class="row" id="kat"></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div class="grid" id="liste"></div></main>
-<footer><small>Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+<footer><small>Kitap verisi: Open Library. Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
 <nav><button data-v="k" aria-pressed="true">Keşfet</button><button data-v="l">Listem</button><button data-v="d">Defterim</button></nav>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -40,6 +40,7 @@ if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=check(await s);
 let failed=false;const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{failed=true;return[]}),e=encodeURIComponent(q);
 const calls=[];if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
 if(q&&(!cat||cat==='Şarkı'||cat==='Albüm'))calls.push(get('/api/music?type='+(cat==='Albüm'?'album':'song')+'&q='+e));
+if(q&&(!cat||cat==='Kitap'))calls.push(get('/api/books?q='+e));
 if(my!==seq)return;$('liste').replaceChildren(...list.map(tile));say(calls.length?'Aranıyor…':'');
 await Promise.all(calls.map(p=>p.then(t=>{if(my!==seq)return;const n=t.filter(x=>(!cat||x.type===cat)&&!list.some(i=>i.id===x.id));list.push(...n);$('liste').append(...n.map(tile))})));
 if(my===seq&&failed){say('Bazı sonuçlar gelmedi, birazdan tekrar ara.');return}}
