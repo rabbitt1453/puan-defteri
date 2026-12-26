@@ -1,4 +1,5 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puan Defteri</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef0f7;--card:#fff;--ink:#191733;--acc:#3b35d6;--star:#c77700;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#15142a;--card:#201e3b;--ink:#eeedfb;--acc:#9d98ff;--star:#ffb93d}}
@@ -58,6 +59,18 @@ header{background:#0f1216e6}header b{color:var(--ink)}button,input,select,textar
 .ok{position:absolute;top:35%;z-index:1;font-size:32px;background:#0008;color:#fff;padding:10px 14px}.sol{left:0}.sag{right:0}
 .sirada h3{margin:0 0 8px;color:var(--acc)}.sirada button{display:flex;gap:10px;width:100%;text-align:left;margin-bottom:8px;padding:8px}.sirada img{width:64px;border-radius:4px}.sirada small{display:block;opacity:.7}
 @media(max-width:900px){.vitrin{grid-template-columns:1fr}.sirada{display:none}.bilgi p{display:none}}
+:root{--bg:#1a1423;--card:#2a2038;--ink:#f3edf7;--acc:#ff6b5e;--star:#ffc94a}
+header{background:#1a1423e0}h2,h3,header b,.hosgeldin{font-family:'Bricolage Grotesque',system-ui,sans-serif}header b{color:var(--acc)}
+button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-radius:14px}
+#linkler button,nav button{text-transform:none;font-size:14px;letter-spacing:0}
+.bas{border:0;padding:0}.bas h2{font-size:24px;font-weight:800;text-transform:none;letter-spacing:0;opacity:1}
+.tile .cov{border-radius:14px;border:0}.tile:hover .cov{outline:3px solid var(--acc)}.sahne{border-radius:24px}
+.defter .tile{flex:0 0 300px;display:grid;grid-template-columns:92px 1fr;gap:12px;background:var(--card);padding:10px;border-radius:18px}
+.defter .tile>div:not(.cov){margin:0;font-weight:400;min-width:0}.defter b{display:block}.defter p{margin:4px 0;font-size:13px;opacity:.8;max-height:3em;overflow:hidden}.defter .av{width:24px;height:24px;font-size:12px}
+.bekle{position:relative}.bekle::after{content:'';position:absolute;left:0;top:0;height:4px;width:100%;background:var(--acc);transform-origin:left;animation:dol var(--sure) linear forwards}
+@keyframes dol{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#pencere{position:fixed;z-index:30;width:min(360px,92vw);max-height:80vh;overflow:auto;background:var(--card);border:1px solid #fff2;border-radius:18px;box-shadow:0 20px 60px #000a;padding:14px}
+#pencere img{width:100%;border-radius:10px;max-height:200px;object-fit:cover}#pencere h3{margin:8px 0 2px}#pencere p{margin:6px 0;font-size:14px}#pencere a{color:var(--acc)}
 </style></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -73,7 +86,8 @@ let db,user=null,view='k',genre='',me=null,pid='',cat='',seq=0,timer;
 const star=n=>n>0?'★ '+(+n).toFixed(1):'';
 const say=t=>$('durum').textContent=t;
 const check=({data,error})=>{if(error)throw error;return data};
-const tile=i=>el('button',{className:'tile',onclick:()=>open(i)},cover(i),el('div',{},i.title),el('small',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)));
+const tile=i=>hov(tile0(i),i);
+const tile0=i=>el('button',{className:'tile',onclick:()=>open(i)},cover(i),el('div',{},i.title),el('small',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')+' '),el('span',{className:'s'},star(i.score)));
 async function load(){const my=++seq,q=$('ara').value.trim();say('Yükleniyor…');
 try{let list,mine=[];
 const uid=view==='u'?pid:user?.id;$('profil').replaceChildren();$('satir').replaceChildren();
@@ -165,7 +179,26 @@ async function recent(my){const box=el('section');$('satir').append(box);
 const{data}=await db.from('reviews').select('*,items(*)').gt('rating',0).order('updated_at',{ascending:false}).limit(12);
 if(my!==seq||!data?.length)return box.remove();
 const who=(await db.from('profiles').select('*').in('user_id',data.map(r=>r.user_id))).data||[];if(my!==seq)return;
-box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:'Son puanlananlar'})),el('div',{className:'serit'},...data.map(r=>el('button',{className:'tile',onclick:()=>open(r.items)},el('div',{className:'kapak'},cover(r.items),avatar(who.find(w=>w.user_id===r.user_id),r.author)),el('div',{},r.author),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),r.body?' ≡':''))))}
+box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:'Son puanlananlar'})),el('div',{className:'serit'},...data.map(r=>hov(el('button',{className:'tile',onclick:()=>open(r.items)},cover(r.items),el('div',{},avatar(who.find(w=>w.user_id===r.user_id),r.author),' '+r.author,el('b',{textContent:r.items.title}),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),el('p',{textContent:r.body}))),r.items))));box.className='defter'}
+let zaman,kapat,ses,sira=0;
+function durdur(){clearTimeout(zaman);clearTimeout(kapat);sira++;ses?.pause();ses=null;$('pencere')?.remove();document.querySelector('.bekle')?.classList.remove('bekle')}
+function hov(node,i){const tur=i.id.startsWith('mb-song-')?'sarki':/^(tmdb|ol)-/.test(i.id)?'bilgi':'';if(!tur||!matchMedia('(hover:hover)').matches)return node;
+const sure=tur==='sarki'?1000:4000;
+node.addEventListener('mouseenter',()=>{if(node.contains($('pencere'))){clearTimeout(kapat);return}clearTimeout(kapat);clearTimeout(zaman);node.style.setProperty('--sure',sure+'ms');node.classList.add('bekle');zaman=setTimeout(()=>goster(node,i,tur),sure)});
+node.addEventListener('mouseleave',()=>{clearTimeout(zaman);node.classList.remove('bekle');kapat=setTimeout(durdur,300)});
+node.addEventListener('click',durdur);return node}
+async function goster(node,i,tur){durdur();const my=sira,box=el('div',{id:'pencere'},el('h3',{textContent:i.title}),el('p',{textContent:'Yükleniyor…'}));
+box.onmouseenter=()=>clearTimeout(kapat);box.onmouseleave=()=>{kapat=setTimeout(durdur,300)};document.body.append(box);
+const yerlestir=()=>{const r=node.getBoundingClientRect(),w=box.offsetWidth;box.style.left=Math.max(8,r.right+10+w<innerWidth?r.right+10:r.left-w-10)+'px';box.style.top=Math.max(8,Math.min(r.top,innerHeight-box.offsetHeight-8))+'px'};yerlestir();
+let d;try{const r=await fetch('/api/detail?'+new URLSearchParams({id:i.id,title:i.title,artist:i.creator||''}));if(!r.ok)throw 0;d=await r.json()}catch(e){d={hata:true}}
+if(my!==sira)return;const bas=[el('h3',{textContent:i.title}),el('p',{textContent:[i.type,i.creator,i.year].filter(Boolean).join(', ')})];
+if(tur==='sarki'){const not=el('p',{textContent:d.preview?'Önizleme çalıyor…':d.hata?'Önizleme alınamadı.':'Bu şarkının önizlemesi bulunamadı.'});
+box.replaceChildren(...bas,not,...(d.preview?[el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}),el('p',{textContent:'Önizleme Apple’dan.'})]:[]));
+if(d.preview){ses=new Audio(d.preview);ses.volume=.6;ses.play().catch(()=>not.textContent='Ses için sayfada bir yere bir kez tıkla.')}}
+else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlestir;
+box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
+yerlestir()}
+addEventListener('scroll',e=>{if(!e.target.closest?.('#pencere'))durdur()},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')durdur()});
 async function home(my){say('');$('liste').replaceChildren();
 if(user&&me)$('satir').append(el('p',{className:'hosgeldin',textContent:`Tekrar hoş geldin, ${me.name}.`}));
 hero(my);recent(my);
