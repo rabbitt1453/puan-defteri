@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     const artist = !album && found.flatMap(x => x['artist-credit'] || []).find(a => norm(a.name) === norm(q));
     if (artist) {
       const top = await get(`https://api.listenbrainz.org/1/popularity/top-recordings-for-artist/${artist.artist.id}`).catch(() => []);
-      out = top.map(x => make(x.recording_mbid, x.recording_name, x.artist_name, '', caa(x.caa_release_mbid)));
+      out = top.map(x => ({ ...make(x.recording_mbid, x.recording_name, x.artist_name, '', caa(x.caa_release_mbid || x.release_mbid)), alts: [caa(x.release_mbid)].filter(Boolean) }));
     }
     if (!out?.length) {
       const counts = {};
@@ -38,11 +38,14 @@ module.exports = async (req, res) => {
       }).catch(() => []);
       for (const p of pop) counts[p.recording_mbid || p.release_group_mbid] = p.total_listen_count || 0;
       out = found.sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)).map(x => {
-        const release = x.releases?.[0];
-        const group = album ? x.id : release?.['release-group']?.id;
+        // Önce resmî stüdyo albümü, sonra diğer yayınlar.
+        const puan = r => (r.status === 'Official' ? 4 : 0) + (r['release-group']?.['primary-type'] === 'Album' ? 2 : 0) + (r['release-group']?.['secondary-types'] ? 0 : 1);
+        const releases = [...(x.releases || [])].sort((a, b) => puan(b) - puan(a));
+        const release = releases[0];
+        const covers = [...new Set((album ? [x.id] : releases.map(r => r['release-group']?.id)).filter(Boolean))]
+          .slice(0, 5).map(g => `https://coverartarchive.org/release-group/${g}/front-250`);
         const creator = (x['artist-credit'] || []).map(a => a.name + (a.joinphrase || '')).join('');
-        return make(x.id, x.title, creator, (x['first-release-date'] || release?.date || '').slice(0, 4),
-          group ? `https://coverartarchive.org/release-group/${group}/front-250` : null);
+        return { ...make(x.id, x.title, creator, (x['first-release-date'] || release?.date || '').slice(0, 4), covers[0] || null), alts: covers.slice(1) };
       });
     }
     const seen = new Set();
