@@ -71,8 +71,9 @@ button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-
 @keyframes dol{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #pencere{position:fixed;z-index:30;width:min(360px,92vw);max-height:80vh;overflow:auto;background:var(--card);border:1px solid #fff2;border-radius:18px;box-shadow:0 20px 60px #000a;padding:14px}
 #pencere img{width:100%;border-radius:10px;max-height:200px;object-fit:cover}#pencere h3{margin:8px 0 2px}#pencere p{margin:6px 0;font-size:14px}#pencere a{color:var(--acc)}
+.form{display:grid;gap:10px}a{color:var(--acc)}#menu a{padding:8px 12px}
 </style></head><body>
-<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
+<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
 <footer><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="/tmdb.svg" alt="TMDB" style="width:110px;display:block;margin-bottom:8px"></a><small>Kitap verisi: Open Library. Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small> <small><a href="/gizlilik.html" style="color:inherit">Gizlilik</a></small></footer>
 <nav><button data-v="k" aria-pressed="true">⌂ Keşfet</button><button data-v="l">♡ Listem</button><button data-v="d">☺ Profilim</button></nav>
@@ -126,10 +127,11 @@ el('div',{className:'row'},el('button',{textContent:'Profil bağlantısını kop
 function route(){const m=location.hash.match(/^#u-([0-9a-f-]{36})$/);if(!m)return false;view='u';pid=m[1];document.querySelectorAll('nav button').forEach(b=>b.ariaPressed='false');return true}
 window.onhashchange=()=>{if(route()){scrollTo(0,0);load()}};
 const avatar=(p,name,big)=>{const c='av'+(big?' big':'');return p?.avatar?el('img',{className:c,src:p.avatar,alt:''}):el('span',{className:c,textContent:(p?.name||name||'?')[0].toLocaleUpperCase('tr')})};
-function header(){const g=$('giris');$('menu').hidden=true;g.className=user?'hesap':'main';g.ariaLabel=user?'Hesap menüsü':'Giriş';g.replaceChildren(user?avatar(me,user.email):'Giriş');
+function header(){const g=$('giris');$('menu').hidden=true;g.className=user?'hesap':'main';g.ariaLabel=user?'Hesap menüsü':'Giriş';g.replaceChildren(user?avatar(me,user.email):'Giriş / Üye ol');
 if(user)$('menu').replaceChildren(el('b',{textContent:me?.name||user.email}),
 el('button',{textContent:'Profilim',onclick:()=>{$('menu').hidden=true;document.querySelector('[data-v=d]').click()}}),
 el('button',{textContent:'Profili düzenle',onclick:()=>{$('menu').hidden=true;edit()}}),
+el('a',{href:'/gizlilik.html',textContent:'Gizlilik'}),
 el('button',{textContent:'Çıkış yap',onclick:()=>db.auth.signOut()}))}
 const shrink=async file=>{const b=await createImageBitmap(file),n=Math.min(b.width,b.height),c=el('canvas',{width:256,height:256});c.getContext('2d').drawImage(b,(b.width-n)/2,(b.height-n)/2,n,n,0,0,256,256);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))};
 function edit(){const name=el('input',{value:me?.name||localStorage.name||'',placeholder:'Kullanıcı adı',maxLength:30}),file=el('input',{type:'file',accept:'image/*'}),msg=el('p',{role:'status'});
@@ -138,15 +140,17 @@ try{let url=me?.avatar||null;if(file.files[0]){const path=user.id+'/a.jpg',bucke
 me=check(await db.from('profiles').upsert({user_id:user.id,name:n,avatar:url}).select().single());
 check(await db.from('reviews').update({author:n}).eq('user_id',user.id));dlg.close();header();load()}
 catch(e){msg.textContent=e.code==='23505'?'Bu ad alınmış.':'Kaydedilemedi: '+e.message;save.disabled=false}}});
-dlg.replaceChildren(close(),el('h2',{textContent:'Profilin'}),avatar(me,user.email,true),el('p',{},'Fotoğraf seç'),file,el('div',{className:'row'},name,save),msg);if(!dlg.open)dlg.showModal()}
+dlg.replaceChildren(close(),el('h2',{textContent:'Profilin'}),avatar(me,user.email,true),el('p',{},'Fotoğraf seç'),file,el('div',{className:'row'},name,save),msg,el('h3',{textContent:'Şifre belirle veya değiştir'}),sifreAlani());if(!dlg.open)dlg.showModal()}
 const yonet=(label,is)=>el('button',{textContent:label,onclick:async()=>{if(!confirm(label+': emin misin?'))return;const{error}=await is();if(error)return alert(error.message);dlg.close();load()}});
+function sifreAlani(){const i=el('input',{type:'password',placeholder:'Yeni şifre',autocomplete:'new-password'}),m=el('span',{role:'status'});
+return el('div',{className:'row'},i,el('button',{textContent:'Şifreyi kaydet',onclick:async()=>{if(i.value.length<8)return m.textContent='En az 8 karakter.';const{error}=await db.auth.updateUser({password:i.value});m.textContent=error?error.message:'Şifre kaydedildi.';if(!error)i.value=''}}),m)}
 const close=()=>el('button',{textContent:'Kapat',onclick:()=>dlg.close()});
 async function open(i){let rows;try{rows=check(await db.from('reviews').select('*').eq('item_id',i.id).order('updated_at',{ascending:false}).limit(50))}catch(e){return say('Açılamadı: '+e.message)}
 const who=(await db.from('profiles').select('*').in('user_id',rows.map(r=>r.user_id))).data||[];
 const m=rows.find(r=>r.user_id===user?.id)||{};
 const rating=el('select',{ariaLabel:'Puan'},...Array.from({length:11},(_,n)=>el('option',{value:n/2,textContent:n?n/2+' ★':'Puansız'})));rating.value=+m.rating||0;
 const body=el('textarea',{value:m.body||'',maxLength:1500,placeholder:'Ne düşündün?'}),wish=el('input',{type:'checkbox',checked:!!m.wish}),msg=el('span',{role:'status'});
-const save=async()=>{if(!user)return login();try{const{score,votes,alts,...item}=i;
+const save=async()=>{if(!user)return login(false);try{const{score,votes,alts,...item}=i;
 check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}));
 check(await db.from('reviews').upsert({user_id:user.id,item_id:i.id,author:me?.name||'İsimsiz',rating:+rating.value,body:body.value.trim(),wish:wish.checked,updated_at:new Date().toISOString()}));
 dlg.close();load()}catch(e){msg.textContent='Kaydedilemedi: '+e.message}};
@@ -154,10 +158,17 @@ dlg.replaceChildren(close(),el('h2',{textContent:i.title}),el('p',{},[i.type,i.c
 ...rows.filter(r=>r.rating>0||r.body).map(r=>el('div',{className:'rev'},avatar(who.find(w=>w.user_id===r.user_id),r.author),' ',el('button',{textContent:r.author,onclick:()=>{dlg.close();location.hash='u-'+r.user_id}}),` ${star(r.rating)}\n${r.body}`,admin&&el('p',{},yonet('Yorumu sil',()=>db.from('reviews').delete().eq('user_id',r.user_id).eq('item_id',r.item_id))))));
 if(admin)dlg.append(yonet('Bu kaydı ve tüm yorumlarını sil',()=>db.from('items').delete().eq('id',i.id)));
 if(!dlg.open)dlg.showModal()}
-function login(){const mail=el('input',{type:'email',placeholder:'E-posta adresin'}),msg=el('p');
-dlg.replaceChildren(close(),el('h2',{textContent:'Giriş yap'}),el('div',{className:'row'},mail,el('button',{className:'main',textContent:'Bağlantı gönder',onclick:async()=>{const{error}=await db.auth.signInWithOtp({email:mail.value,options:{emailRedirectTo:location.origin}});msg.textContent=error?error.message:'E-postandaki bağlantıya tıkla.'}})),msg);
+function login(uye){const mail=el('input',{type:'email',placeholder:'E-posta adresin',autocomplete:'email'}),sifre=el('input',{type:'password',placeholder:uye?'Şifre (en az 8 karakter)':'Şifre',autocomplete:uye?'new-password':'current-password'}),msg=el('p',{role:'status'});
+const sekme=(t,v)=>el('button',{textContent:t,ariaPressed:String(v===uye),onclick:()=>login(v)});
+const gonder=el('button',{className:'main',textContent:uye?'Üye ol':'Giriş yap',onclick:async()=>{const email=mail.value.trim(),password=sifre.value;
+if(!email||!password)return msg.textContent='E-posta ve şifreni yaz.';if(uye&&password.length<8)return msg.textContent='Şifre en az 8 karakter olmalı.';
+gonder.disabled=true;const{data,error}=uye?await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin}}):await db.auth.signInWithPassword({email,password});gonder.disabled=false;
+if(error)return msg.textContent=error.code==='invalid_credentials'?'E-posta ya da şifre yanlış.':error.message;
+if(data.session)return dlg.close();msg.textContent='E-postana gelen onay bağlantısına tıkla. Gelmezse bu adresle zaten üye olabilirsin.'}});
+const link=el('button',{textContent:'Şifresiz bağlantı gönder',onclick:async()=>{if(!mail.value.trim())return msg.textContent='Önce e-postanı yaz.';const{error}=await db.auth.signInWithOtp({email:mail.value.trim(),options:{emailRedirectTo:location.origin,shouldCreateUser:false}});msg.textContent=error?error.message:'E-postandaki bağlantıya tıkla, sonra “Profili düzenle”den şifre belirle.'}});
+dlg.replaceChildren(close(),el('div',{className:'row'},sekme('Giriş yap',false),sekme('Üye ol',true)),el('h2',{textContent:uye?'Üye ol':'Giriş yap'}),el('div',{className:'form',onkeydown:e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')gonder.click()}},mail,sifre,gonder,...(uye?[el('p',{},'Üye olarak ',el('a',{href:'/gizlilik.html',target:'_blank',textContent:'gizlilik metnini'}),' okuduğunu kabul edersin.')]:[link])),msg);
 if(!dlg.open)dlg.showModal()}
-$('ekle').onclick=()=>{if(!user)return login();
+$('ekle').onclick=()=>{if(!user)return login(false);
 const type=el('select',{},...['Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(t=>el('option',{textContent:t}))),title=el('input',{placeholder:'Adı',maxLength:200}),creator=el('input',{placeholder:'Sanatçı, yazar…',maxLength:100});
 dlg.replaceChildren(close(),el('h2',{textContent:'Yeni ekle'}),el('div',{className:'row'},type,title,creator),el('button',{className:'main',textContent:'Devam',onclick:()=>{const t=title.value.trim(),c=creator.value.trim();if(t)open({id:[type.value,t,c].join('|').toLocaleLowerCase('tr').slice(0,200),type:type.value,title:t,creator:c,year:'',poster:null})}}));dlg.showModal()};
 const KIND={Film:'movie',Dizi:'tv',Şarkı:'song',Albüm:'album',Kitap:'book'};
@@ -207,6 +218,7 @@ else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlest
 box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
 yerlestir()}
 addEventListener('scroll',e=>{if(!e.target.closest?.('#pencere'))durdur()},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')durdur()});
+$('yan').append(el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
 async function home(my){say('');$('liste').replaceChildren();
 if(user&&me)$('satir').append(el('p',{className:'hosgeldin',textContent:`Tekrar hoş geldin, ${me.name}.`}));
 hero(my);recent(my);
@@ -221,6 +233,6 @@ $('ara').oninput=()=>{clearTimeout(timer);timer=setTimeout(load,700)};
 route();
 (async()=>{try{const c=await(await fetch('/api/config')).json();db=supabase.createClient(c.url,c.key);
 db.auth.onAuthStateChange((event,s)=>{user=s?.user||null;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;admin=user?(await db.rpc('is_admin')).data===true:false;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
-$('giris').onclick=()=>user?$('menu').hidden=!$('menu').hidden:login();
+$('giris').onclick=()=>user?$('menu').hidden=!$('menu').hidden:login(false);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#giris'))$('menu').hidden=true})}catch(e){say('Ayarlar eksik. README’deki ortam değişkenlerini kontrol et.')}})();
 </script></body></html>
