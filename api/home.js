@@ -12,7 +12,12 @@ module.exports = async (req, res) => {
   const caa = m => m ? `https://coverartarchive.org/release/${m}/front-250` : null;
   try {
     let out;
-    if (k === 'movie' || k === 'tv') {
+    if (k === 'hero') {
+      const d = await get('https://api.themoviedb.org/3/trending/all/day?language=tr-TR', { Authorization: `Bearer ${process.env.TMDB_TOKEN}` });
+      out = d.results.filter(x => x.backdrop_path && x.poster_path && (x.media_type === 'movie' || x.media_type === 'tv')).slice(0, 8).map(x => ({
+        ...item(`tmdb-${x.media_type}-${x.id}`, x.media_type === 'movie' ? 'Film' : 'Dizi', x.title || x.name, '', x.release_date || x.first_air_date, `https://image.tmdb.org/t/p/w342${x.poster_path}`),
+        backdrop: `https://image.tmdb.org/t/p/w1280${x.backdrop_path}`, overview: x.overview }));
+    } else if (k === 'movie' || k === 'tv') {
       const path = genre ? `discover/${k}?with_genres=${genre}&sort_by=popularity.desc&` : `${k}/popular?`;
       const d = await get(`https://api.themoviedb.org/3/${path}language=tr-TR&include_adult=false`, { Authorization: `Bearer ${process.env.TMDB_TOKEN}` });
       out = d.results.map(x => item(`tmdb-${k}-${x.id}`, k === 'movie' ? 'Film' : 'Dizi', x.title || x.name, '',
