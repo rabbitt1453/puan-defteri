@@ -192,8 +192,9 @@ box.onmouseenter=()=>clearTimeout(kapat);box.onmouseleave=()=>{kapat=setTimeout(
 const yerlestir=()=>{const r=node.getBoundingClientRect(),w=box.offsetWidth;box.style.left=Math.max(8,r.right+10+w<innerWidth?r.right+10:r.left-w-10)+'px';box.style.top=Math.max(8,Math.min(r.top,innerHeight-box.offsetHeight-8))+'px'};yerlestir();
 let d;try{const r=await fetch('/api/detail?'+new URLSearchParams({id:i.id,title:i.title,artist:i.creator||''}));if(!r.ok)throw 0;d=await r.json()}catch(e){d={hata:true}}
 if(my!==sira)return;const bas=[el('h3',{textContent:i.title}),el('p',{textContent:[i.type,i.creator,i.year].filter(Boolean).join(', ')})];
-if(tur==='sarki'){const not=el('p',{textContent:d.preview?'Önizleme çalıyor…':d.hata?'Önizleme alınamadı.':'Bu şarkının önizlemesi bulunamadı.'});
-box.replaceChildren(...bas,not,...(d.preview?[el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}),el('p',{textContent:'Önizleme Apple’dan.'})]:[]));
+if(tur==='sarki'&&d.video){box.replaceChildren(...bas,el('iframe',{src:`https://www.youtube.com/embed/${encodeURIComponent(d.video)}?autoplay=1&start=30`,allow:'autoplay; encrypted-media',title:'YouTube oynatıcı',style:'width:100%;height:210px;border:0'}))}
+else if(tur==='sarki'){const not=el('p',{textContent:d.preview?'Önizleme çalıyor…':d.hata?'Önizleme alınamadı.':'Bu şarkının önizlemesi bulunamadı.'});
+box.replaceChildren(...bas,not,...(d.preview?[el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}),el('p',{textContent:'Önizleme Apple’dan.'})]:[['Spotify’da ara','https://open.spotify.com/search/'],['YouTube’da ara','https://www.youtube.com/results?search_query=']].map(([t,u])=>el('p',{},el('a',{href:u+encodeURIComponent((i.creator||'')+' '+i.title),target:'_blank',rel:'noopener',textContent:t})))));
 if(d.preview){ses=new Audio(d.preview);ses.volume=.6;ses.play().catch(()=>not.textContent='Ses için sayfada bir yere bir kez tıkla.')}}
 else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlestir;
 box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
