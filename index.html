@@ -109,7 +109,7 @@ say(view!=='k'&&view!=='u'&&!user?'Bunu görmek için giriş yap.':list.length?'
 if(view!=='k')$('liste').replaceChildren(...list.map(tile));
 }catch(e){if(my===seq)say('Yüklenemedi: '+e.message)}}
 function cover(i){const sq=i.type==='Şarkı'||i.type==='Albüm'?' sq':'',text=()=>el('div',{className:'cov'+sq},i.title);
-if(!i.poster)return text();const img=el('img',{className:'cov'+sq,src:i.poster,alt:'',loading:'lazy'});img.onerror=()=>img.replaceWith(text());return img}
+if(!i.poster)return text();const img=el('img',{className:'cov'+sq,src:i.poster,alt:'',loading:'lazy'});const yedek=[...(i.alts||[])];img.onerror=()=>{const u=yedek.shift();if(u){i.poster=u;img.src=u}else img.replaceWith(text())};return img}
 async function profile(uid,rows){const my=seq,who=(await db.from('profiles').select('*').eq('user_id',uid).maybeSingle()).data;if(my!==seq)return;const shown=rows.filter(r=>r.rating>0||r.body),p=shown.filter(r=>r.rating>0);
 const counts=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...counts);
 const msg=el('span',{role:'status'}),url=location.origin+'/#u-'+uid;
@@ -140,7 +140,7 @@ const who=(await db.from('profiles').select('*').in('user_id',rows.map(r=>r.user
 const m=rows.find(r=>r.user_id===user?.id)||{};
 const rating=el('select',{ariaLabel:'Puan'},...Array.from({length:11},(_,n)=>el('option',{value:n/2,textContent:n?n/2+' ★':'Puansız'})));rating.value=+m.rating||0;
 const body=el('textarea',{value:m.body||'',maxLength:1500,placeholder:'Ne düşündün?'}),wish=el('input',{type:'checkbox',checked:!!m.wish}),msg=el('span',{role:'status'});
-const save=async()=>{if(!user)return login();try{const{score,votes,...item}=i;
+const save=async()=>{if(!user)return login();try{const{score,votes,alts,...item}=i;
 check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}));
 check(await db.from('reviews').upsert({user_id:user.id,item_id:i.id,author:me?.name||'İsimsiz',rating:+rating.value,body:body.value.trim(),wish:wish.checked,updated_at:new Date().toISOString()}));
 dlg.close();load()}catch(e){msg.textContent='Kaydedilemedi: '+e.message}};
