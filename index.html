@@ -1,7 +1,4 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puan Defteri</title>
-<meta name="description" content="Film, dizi, şarkı, albüm ve kitaplar için puan ve yorum defteri.">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://puan-defteri.vercel.app/">
 <style>
 :root{--bg:#eef0f7;--card:#fff;--ink:#191733;--acc:#3b35d6;--star:#c77700;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#15142a;--card:#201e3b;--ink:#eeedfb;--acc:#9d98ff;--star:#ffb93d}}
@@ -47,6 +44,20 @@ header,main,footer{padding-left:max(24px,calc(50% - 680px));padding-right:max(24
 #ara{max-width:none;margin:0 8px}
 @media(max-width:1000px){#linkler{display:none}}
 @media(max-width:520px){header,main,footer{padding-left:12px;padding-right:12px}header b{font-size:15px}#ara{margin:0}}
+:root{--bg:#14171c;--card:#222831;--ink:#e6eaef;--acc:#f5b83d;--star:#3fd07f;color-scheme:dark}
+header{background:#0f1216e6}header b{color:var(--ink)}button,input,select,textarea,#linkler button{border-radius:5px}
+#linkler button,nav button{text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+.hosgeldin{text-align:center;font-size:22px;font-weight:300;margin:8px 0 20px}
+.bas{border-bottom:1px solid #ffffff24;padding-bottom:6px}.bas h2{font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;opacity:.75}.bas button{border:0;background:none;text-transform:uppercase;font-size:12px}
+.tile .cov{border-radius:5px;border:1px solid #ffffff26}.tile:hover .cov{border-color:var(--star)}
+.kapak{position:relative}.kapak .av{position:absolute;left:6px;bottom:6px;border:2px solid var(--bg)}
+.vitrin{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-bottom:12px}
+.sahne{position:relative;height:clamp(340px,36vw,480px);border-radius:8px;overflow:hidden;background:#000}
+.arka{width:100%;height:100%;object-fit:cover}.sahne::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 35%,#000e);pointer-events:none}
+.bilgi{position:absolute;left:16px;right:16px;bottom:16px;z-index:1;display:flex;gap:18px;align-items:end;color:#fff}.bilgi>img{width:clamp(90px,12vw,150px);border-radius:6px}.bilgi h2{margin:0;font-size:clamp(20px,3vw,32px);line-height:1.15}.bilgi p{margin:6px 0 10px;max-width:520px}
+.ok{position:absolute;top:35%;z-index:1;font-size:32px;background:#0008;color:#fff;padding:10px 14px}.sol{left:0}.sag{right:0}
+.sirada h3{margin:0 0 8px;color:var(--acc)}.sirada button{display:flex;gap:10px;width:100%;text-align:left;margin-bottom:8px;padding:8px}.sirada img{width:64px;border-radius:4px}.sirada small{display:block;opacity:.7}
+@media(max-width:900px){.vitrin{grid-template-columns:1fr}.sirada{display:none}.bilgi p{display:none}}
 </style></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -143,7 +154,21 @@ let armed=true;document.addEventListener('mousemove',e=>{if(!matchMedia('(hover:
 if(e.clientX>90)armed=true;
 if(!acik&&armed&&e.clientX<40&&e.clientY>80){armed=false;drawer(true);$('perde').hidden=true}
 else if(acik&&$('perde').hidden&&e.clientX>320)drawer(false)});
+async function hero(my){const box=el('div',{className:'vitrin'});$('satir').append(box);
+let list;try{const r=await fetch('/api/home?k=hero');if(!r.ok)throw 0;list=await r.json()}catch(e){list=[]}
+if(my!==seq)return;if(!list.length)return box.remove();let n=0;
+const go=i=>{const{backdrop,overview,...x}=list[i];open(x)};
+const draw=()=>{const h=list[n],ok=d=>el('button',{className:'ok '+(d<0?'sol':'sag'),textContent:d<0?'‹':'›',ariaLabel:d<0?'Önceki':'Sonraki',onclick:()=>{n=(n+d+list.length)%list.length;draw()}});
+box.replaceChildren(el('div',{className:'sahne'},el('img',{className:'arka',src:h.backdrop,alt:''}),ok(-1),ok(1),el('div',{className:'bilgi'},el('img',{src:h.poster,alt:''}),el('div',{},el('h2',{textContent:h.title}),el('p',{textContent:(h.overview||'').slice(0,160)+((h.overview||'').length>160?'…':'')}),el('button',{className:'main',textContent:'★ Puanla',onclick:()=>go(n)})))),
+el('div',{className:'sirada'},el('h3',{textContent:'Sıradaki'}),...[1,2,3].map(d=>(n+d)%list.length).map(i=>el('button',{onclick:()=>go(i)},el('img',{src:list[i].poster,alt:''}),el('span',{},el('b',{textContent:list[i].title}),el('small',{textContent:list[i].type+', '+list[i].year}))))))};draw()}
+async function recent(my){const box=el('section');$('satir').append(box);
+const{data}=await db.from('reviews').select('*,items(*)').gt('rating',0).order('updated_at',{ascending:false}).limit(12);
+if(my!==seq||!data?.length)return box.remove();
+const who=(await db.from('profiles').select('*').in('user_id',data.map(r=>r.user_id))).data||[];if(my!==seq)return;
+box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:'Son puanlananlar'})),el('div',{className:'serit'},...data.map(r=>el('button',{className:'tile',onclick:()=>open(r.items)},el('div',{className:'kapak'},cover(r.items),avatar(who.find(w=>w.user_id===r.user_id),r.author)),el('div',{},r.author),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),r.body?' ≡':''))))}
 async function home(my){say('');$('liste').replaceChildren();
+if(user&&me)$('satir').append(el('p',{className:'hosgeldin',textContent:`Tekrar hoş geldin, ${me.name}.`}));
+hero(my);recent(my);
 const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
 source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
 const api=k=>()=>fetch('/api/home?k='+k).then(r=>{if(!r.ok)throw 0;return r.json()});
