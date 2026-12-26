@@ -183,7 +183,7 @@ box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:'Son puanlan
 let zaman,kapat,ses,sira=0;
 function durdur(){clearTimeout(zaman);clearTimeout(kapat);sira++;ses?.pause();ses=null;$('pencere')?.remove();document.querySelector('.bekle')?.classList.remove('bekle')}
 function hov(node,i){const tur=i.id.startsWith('mb-song-')?'sarki':/^(tmdb|ol)-/.test(i.id)?'bilgi':'';if(!tur||!matchMedia('(hover:hover)').matches)return node;
-const sure=tur==='sarki'?1000:4000;
+const sure=tur==='sarki'?1000:1500;
 node.addEventListener('mouseenter',()=>{if(node.contains($('pencere'))){clearTimeout(kapat);return}clearTimeout(kapat);clearTimeout(zaman);node.style.setProperty('--sure',sure+'ms');node.classList.add('bekle');zaman=setTimeout(()=>goster(node,i,tur),sure)});
 node.addEventListener('mouseleave',()=>{clearTimeout(zaman);node.classList.remove('bekle');kapat=setTimeout(durdur,300)});
 node.addEventListener('click',durdur);return node}
