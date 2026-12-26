@@ -26,10 +26,12 @@ module.exports = async (req, res) => {
       };
     } else if (id.startsWith('mb-song-')) {
       const title = String(req.query.title || '').slice(0, 100), artist = String(req.query.artist || '').slice(0, 100);
-      const d = await get(`https://itunes.apple.com/search?media=music&entity=song&limit=5&country=TR&term=${encodeURIComponent(`${artist} ${title}`)}`);
+      const d = await get(`https://itunes.apple.com/search?media=music&entity=song&limit=50&country=TR&term=${encodeURIComponent(`${artist} ${title}`)}`);
       const norm = s => String(s).toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]/gu, '');
       const a = norm(artist.split(/ & |, | feat/)[0]);
-      const hit = d.results.find(x => x.previewUrl && a && norm(x.artistName).includes(a));
+      // Şarkı adı da birebir tutmalı; parantez, "feat." ve "- Remastered" ekleri yok sayılır.
+      const ad = s => norm(String(s).replace(/\(.*?\)|\[.*?\]/g, '').split(/ - | feat\.? | ft\.? /i)[0]) || norm(s);
+      const hit = d.results.find(x => x.previewUrl && a && ad(x.trackName) === ad(title) && norm(x.artistName).includes(a));
       if (hit) out = { preview: hit.previewUrl, link: hit.trackViewUrl };
     }
     res.setHeader('Cache-Control', 's-maxage=86400');
