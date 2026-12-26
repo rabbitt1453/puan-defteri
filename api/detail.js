@@ -2,7 +2,9 @@
 module.exports = async (req, res) => {
   const id = String(req.query.id || '');
   const get = async (url, headers) => {
-    const r = await fetch(url, { headers: { 'User-Agent': 'PuanDefteri/1.0 (https://puan-defteri.vercel.app)', ...headers } });
+    const ask = () => fetch(url, { headers: { 'User-Agent': 'PuanDefteri/1.0 (https://puan-defteri.vercel.app)', ...headers } });
+    let r = await ask();
+    if (r.status === 503) { await new Promise(x => setTimeout(x, 1500)); r = await ask(); } // istek sınırı: bir kez daha dene
     if (!r.ok) throw new Error(r.status);
     return r.json();
   };
