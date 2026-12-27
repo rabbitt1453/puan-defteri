@@ -151,6 +151,11 @@ html .sirada h3{font-size:22px;color:var(--ink)}html .sirada b{font-size:16px;fo
 html input[type=checkbox]{appearance:none;width:44px;height:26px;padding:0;margin-right:10px;vertical-align:middle;border-radius:99px;background:color-mix(in srgb,var(--ink) 25%,transparent);border:0;position:relative;cursor:pointer;transition:background .2s}
 html input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
 html input[type=checkbox]:checked{background:var(--acc)}html input[type=checkbox]:checked::after{transform:translateX(18px)}
+/* Telefon: bilgisayardaki düzene yakın */
+.basilir{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media(hover:none){html .pencere{left:4vw!important;top:auto!important;bottom:76px;width:92vw;max-height:65vh}}
+@media(max-width:900px){.sirada{display:block}.sirada button{margin-bottom:12px}.bilgi p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}}
+@media(hover:none),(max-width:700px){.kaydir{display:flex;width:44px}.kaydir[hidden]{display:none}.kaydir::before{width:32px;height:32px;top:calc(50% - 44px)}.kaydir.sol{padding-left:12px}.kaydir.sag{padding-right:12px}.kaydir{font-size:26px}.sahne{height:360px}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -361,11 +366,17 @@ const who=(await db.from('profiles').select('*').in('user_id',data.map(r=>r.user
 box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:baslik})),el('div',{className:'serit'},...data.map(r=>hov(el('button',{className:'tile',onclick:()=>open(r.items)},cover(r.items),el('div',{},avatar(who.find(w=>w.user_id===r.user_id),r.author),' '+r.author,el('b',{textContent:r.items.title}),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),el('p',{textContent:r.spoiler?'Spoiler içerir':r.body}))),r.items))));box.className='defter'}
 let zaman,kapat,ses,sira=0;
 function durdur(){clearTimeout(zaman);clearTimeout(kapat);sira++;ses?.pause();ses=null;const p=$('pencere');if(p){p.removeAttribute('id');p.classList.remove('acik');setTimeout(()=>p.remove(),280)}document.querySelector('.bekle')?.classList.remove('bekle')}
-function hov(node,i){const tur=/^(am|mb)-song-/.test(i.id)?'sarki':/^(tmdb|ol|steam)-/.test(i.id)?'bilgi':'';if(!tur||!matchMedia('(hover:hover)').matches)return node;
+function hov(node,i){const tur=/^(am|mb)-song-/.test(i.id)?'sarki':/^(tmdb|ol|steam)-/.test(i.id)?'bilgi':'';if(!tur)return node;if(!matchMedia('(hover:hover)').matches)return basili(node,i,tur);
 const sure=tur==='sarki'?1000:1500;
 node.addEventListener('mouseenter',()=>{if(node.contains($('pencere'))){clearTimeout(kapat);return}clearTimeout(kapat);clearTimeout(zaman);node.style.setProperty('--sure',sure+'ms');node.classList.add('bekle');zaman=setTimeout(()=>goster(node,i,tur),sure)});
 node.addEventListener('mouseleave',()=>{clearTimeout(zaman);node.classList.remove('bekle');kapat=setTimeout(durdur,300)});
 node.addEventListener('click',durdur);return node}
+// Telefonda: basılı tut = üzerine gelmek
+function basili(node,i,tur){let t,acildi=false;const iptal=()=>clearTimeout(t);node.classList.add('basilir');
+node.addEventListener('touchstart',()=>{acildi=false;iptal();t=setTimeout(()=>{acildi=true;goster(node,i,tur)},500)},{passive:true});
+for(const ad of['touchmove','touchend','touchcancel'])node.addEventListener(ad,iptal,{passive:true});
+node.addEventListener('contextmenu',e=>e.preventDefault());node.addEventListener('click',e=>{if(acildi){e.preventDefault();e.stopImmediatePropagation();acildi=false}},true);return node}
+document.addEventListener('touchstart',e=>{if($('pencere')&&!e.target.closest('#pencere'))durdur()},{passive:true});
 async function goster(node,i,tur){durdur();const my=sira,box=el('div',{id:'pencere',className:'pencere'},el('h3',{textContent:i.title}),el('p',{textContent:'Yükleniyor…'}));
 box.onmouseenter=()=>clearTimeout(kapat);box.onmouseleave=()=>{kapat=setTimeout(durdur,300)};document.body.append(box);box.getBoundingClientRect();box.classList.add('acik');giris(box,'translateY(24px) scale(.96)');
 const yerlestir=()=>{const r=node.getBoundingClientRect(),w=box.offsetWidth;box.style.left=Math.max(8,r.right+10+w<innerWidth?r.right+10:r.left-w-10)+'px';box.style.top=Math.max(8,Math.min(r.top,innerHeight-box.offsetHeight-8))+'px'};yerlestir();
@@ -374,7 +385,7 @@ if(my!==sira)return;const bas=[el('h3',{textContent:i.title}),el('p',{textConten
 if(tur==='sarki'&&d.video){box.replaceChildren(...bas,el('iframe',{src:`https://www.youtube.com/embed/${encodeURIComponent(d.video)}?autoplay=1&start=30`,allow:'autoplay; encrypted-media',title:'YouTube oynatıcı',style:'width:100%;height:210px;border:0'}))}
 else if(tur==='sarki'){const not=el('p',{textContent:d.preview?'Önizleme çalıyor…':d.hata?'Önizleme alınamadı.':'Bu şarkının önizlemesi bulunamadı.'});
 box.replaceChildren(...bas,not,...(d.preview?[el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}),el('p',{textContent:'Önizleme Apple’dan.'})]:[['Spotify’da ara','https://open.spotify.com/search/'],['YouTube’da ara','https://www.youtube.com/results?search_query=']].map(([t,u])=>el('p',{},el('a',{href:u+encodeURIComponent((i.creator||'')+' '+i.title),target:'_blank',rel:'noopener',textContent:t})))));
-if(d.preview){ses=new Audio(d.preview);ses.volume=.6;const a=ses;a.onerror=()=>tazele(i.id,a,i);ses.play().catch(()=>not.textContent='Ses için sayfada bir yere bir kez tıkla.')}}
+if(d.preview){ses=new Audio(d.preview);ses.volume=.6;const a=ses;a.onerror=()=>tazele(i.id,a,i);ses.play().catch(()=>{not.textContent='Çalmak için oynat düğmesine bas.';ses.controls=true;ses.style.width='100%';not.after(ses)})}}
 else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlestir;
 box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
 yerlestir()}
