@@ -82,6 +82,10 @@ button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-
 @media(max-width:900px){.kunye.uclu{grid-template-columns:1fr}}
 .serit.sahneler button{flex:0 0 clamp(220px,24vw,340px);padding:0;border:0;background:none;border-radius:12px;overflow:hidden}.serit.sahneler img{aspect-ratio:16/9;object-fit:cover}
 #galeri{width:min(900px,90vw);padding:12px}#galeri img{display:block;width:100%;max-height:68vh;object-fit:contain;border-radius:10px}#galeri .row{justify-content:center;margin-bottom:0}
+.sirada button{border-radius:14px;align-items:center;overflow:hidden;border:0;background:var(--card)}.sirada img{flex:none;aspect-ratio:2/3;object-fit:cover}.sirada span{min-width:0}.sirada button:hover{outline:2px solid var(--acc)}
+#alt{position:fixed;left:268px;z-index:22;width:220px;max-height:calc(100vh - 16px);overflow:auto;background:var(--card);border:1px solid #fff2;border-radius:16px;padding:10px;box-shadow:0 20px 50px #000a}
+#alt:not([hidden]){display:grid;gap:2px}#alt button{border:0;text-align:left;border-radius:10px}#alt b{padding:4px 12px;color:var(--acc)}#kat{display:grid;gap:2px}#kat button{width:100%}
+@media(max-width:520px){#alt{left:auto;right:8px}}
 </style></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -109,7 +113,7 @@ if(view==='k'){let s=db.from('item_stats').select('*').order('score',{ascending:
 if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=genre&&!q?[]:check(await s);
 let failed=false;const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{failed=true;return[]}),e=encodeURIComponent(q);
 const calls=[];if(q&&(!cat||cat==='Oyun'))calls.push(get('/api/games?q='+e));
-if(!q){if(cat==='Oyun')calls.push(get('/api/games'));else if(KIND[cat])calls.push(get('/api/home?k='+KIND[cat]+'&genre='+genre))}else if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
+if(!q){if(cat==='Oyun'&&!genre)calls.push(get('/api/games'));else if(KIND[cat])calls.push(get('/api/home?k='+KIND[cat]+'&genre='+genre))}else if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
 if(q&&(!cat||cat==='Şarkı'||cat==='Albüm'))calls.push(get('/api/music?type='+(cat==='Albüm'?'album':'song')+'&q='+e));
 if(q&&(!cat||cat==='Kitap'))calls.push(get('/api/books?q='+e));
 if(my!==seq)return;$('liste').replaceChildren(...list.map(tile));say(calls.length?'Aranıyor…':'');
@@ -128,6 +132,12 @@ yonet('Fotoğrafı kaldır',async()=>{await db.storage.from('avatars').remove([u
 yonet('Adı sıfırla',async()=>{const n='üye-'+uid.slice(0,8),x=await db.from('profiles').update({name:n}).eq('user_id',uid);return x}),
 yonet('Kullanıcıyı engelle',()=>db.from('banned').upsert({user_id:uid},{ignoreDuplicates:true})),
 yonet('Engeli kaldır',()=>db.from('banned').delete().eq('user_id',uid))))}
+async function takip(uid){const my=seq,say1=(k)=>db.from('follows').select('*',{count:'exact',head:true}).eq(k,uid);
+const[a,b,c]=await Promise.all([say1('following'),say1('follower'),user?db.from('follows').select('*').eq('follower',user.id).eq('following',uid):{data:[]}]);
+if(my!==seq||a.error)return;const var1=!!c.data?.length;
+const satir=el('div',{className:'row'},el('span',{textContent:`${a.count||0} takipçi, ${b.count||0} takip`}),user?.id!==uid&&el('button',{className:var1?'':'main',textContent:var1?'Takibi bırak':'Takip et',onclick:async()=>{if(!user)return login(false);
+const{error}=var1?await db.from('follows').delete().eq('follower',user.id).eq('following',uid):await db.from('follows').insert({follower:user.id,following:uid});if(error)return alert(error.message);load()}}));
+$('profil').firstElementChild?.after(satir)}
 async function profile(uid,rows){const my=seq,who=(await db.from('profiles').select('*').eq('user_id',uid).maybeSingle()).data;if(my!==seq)return;const shown=rows.filter(r=>r.rating>0||r.body),p=shown.filter(r=>r.rating>0);
 const counts=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...counts);
 const msg=el('span',{role:'status'}),url=location.origin+'/#u-'+uid;
@@ -135,7 +145,7 @@ $('profil').replaceChildren(el('div',{className:'row'},avatar(who,shown[0]?.auth
 el('p',{},`${p.length} puan, ${shown.filter(r=>r.body).length} yorum, ortalama ${p.length?(p.reduce((a,r)=>a+ +r.rating,0)/p.length).toFixed(1):'-'}`),
 el('div',{className:'hist'},...counts.map((c,n)=>{const bar=el('i',{title:`${(n+1)/2} yıldız: ${c}`});bar.style.height=Math.max(4,c/max*100)+'%';return bar})),
 el('div',{className:'row'},el('button',{textContent:'Profil bağlantısını kopyala',onclick:()=>navigator.clipboard.writeText(url).then(()=>msg.textContent='Kopyalandı',()=>msg.textContent=url)}),msg),
-...shown.filter(r=>r.body).slice(0,5).map(r=>el('div',{className:'rev'},`${r.items.title} ${star(r.rating)}\n${r.body}`)));if(admin&&uid!==user?.id)yonetim(uid)}
+...shown.filter(r=>r.body).slice(0,5).map(r=>el('div',{className:'rev'},`${r.items.title} ${star(r.rating)}\n${r.body}`)));takip(uid);if(admin&&uid!==user?.id)yonetim(uid)}
 function route(){const x=location.hash.match(/^#i=(.+)$/);if(x){try{iid=decodeURIComponent(x[1])}catch(e){return false}view='i';document.querySelectorAll('nav button').forEach(b=>b.ariaPressed='false');return true}
 const m=location.hash.match(/^#u-([0-9a-f-]{36})$/);if(!m)return false;view='u';pid=m[1];document.querySelectorAll('nav button').forEach(b=>b.ariaPressed='false');return true}
 window.onhashchange=()=>{durdur();if(route()){scrollTo(0,0);load()}else if(view==='i'||view==='u'){view='k';load()}};
@@ -215,21 +225,26 @@ if(!dlg.open)dlg.showModal()}
 $('ekle').onclick=()=>{if(!user)return login(false);
 const type=el('select',{},...['Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(t=>el('option',{textContent:t}))),title=el('input',{placeholder:'Adı',maxLength:200}),creator=el('input',{placeholder:'Sanatçı, yazar…',maxLength:100});
 dlg.replaceChildren(close(),el('h2',{textContent:'Yeni ekle'}),el('div',{className:'row'},type,title,creator),el('button',{className:'main',textContent:'Devam',onclick:()=>{const t=title.value.trim(),c=creator.value.trim();if(t)open({id:[type.value,t,c].join('|').toLocaleLowerCase('tr').slice(0,200),type:type.value,title:t,creator:c,year:'',poster:null})}}));dlg.showModal()};
-const KIND={Film:'movie',Dizi:'tv',Şarkı:'song',Albüm:'album',Kitap:'book'};
+const KIND={Film:'movie',Dizi:'tv',Şarkı:'song',Albüm:'album',Kitap:'book',Oyun:'game'};
+const MUZIK={Pop:14,'Hip-Hop & Rap':18,Rock:21,'R&B & Soul':15,Elektronik:7,Alternatif:20,Caz:11,Klasik:5};
 const GENRES={Film:{Aksiyon:28,Komedi:35,Romantik:10749,'Bilim Kurgu':878,Korku:27,Gerilim:53,Dram:18,Animasyon:16},Dizi:{'Aksiyon & Macera':10759,Komedi:35,Dram:18,Suç:80,'Bilim Kurgu & Fantazi':10765,Animasyon:16,Belgesel:99}};
-const drawer=on=>{$('yan').classList.toggle('acik',on);$('yan').inert=!on;$('perde').hidden=!on};
+Object.assign(GENRES,{Şarkı:MUZIK,Albüm:MUZIK,Kitap:{Fantastik:'fantasy','Bilim Kurgu':'science_fiction',Romantik:'romance',Polisiye:'mystery_and_detective_stories',Korku:'horror',Tarih:'history',Biyografi:'biography'},Oyun:{Aksiyon:'Action',Macera:'Adventure','Rol Yapma':'RPG',Strateji:'Strategy',Simülasyon:'Simulation',Spor:'Sports',Yarış:'Racing'}});
+const alt=el('div',{id:'alt',hidden:true});document.body.append(alt);
+const drawer=on=>{alt.hidden=true;$('yan').classList.toggle('acik',on);$('yan').inert=!on;$('perde').hidden=!on};
 $('ac').onclick=()=>drawer(true);$('perde').onclick=()=>drawer(false);document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)});
 function pick(c,g=''){cat=c;genre=g;view='k';$('ara').value='';history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x.dataset.v==='k'));
 document.querySelectorAll('[data-c]').forEach(x=>x.ariaPressed=String(x.dataset.c===c&&x.dataset.g===String(g)));drawer(false);scrollTo(0,0);load()}
 const item=(label,c,g='')=>{const b=el('button',{textContent:label,ariaPressed:String(!c),onclick:()=>pick(c,g)});b.dataset.c=c;b.dataset.g=g;return b};
-$('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>{const box=el('div',{className:'grp'},item(c||'Ana sayfa',c));
-if(GENRES[c])box.append(el('button',{textContent:'▾',ariaLabel:c+' türleri',onclick:()=>box.classList.toggle('acik')}),el('div',{className:'alt'},...Object.entries(GENRES[c]).map(([n,id])=>item(n,c,id))));return box}));
+$('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>{if(!GENRES[c])return item(c||'Ana sayfa',c);
+const b=el('button',{textContent:c+'  ›',onclick:()=>{const ayni=!alt.hidden&&alt.dataset.c===c;alt.hidden=ayni;if(ayni)return;alt.dataset.c=c;
+alt.replaceChildren(el('b',{textContent:c}),item('Tümü',c),...Object.entries(GENRES[c]).map(([n,id])=>item(n,c,id)));
+alt.style.top=Math.max(8,Math.min(b.getBoundingClientRect().top,innerHeight-alt.offsetHeight-8))+'px'}});b.dataset.c=c;b.dataset.g='';return b}));
 $('ev').onclick=()=>pick('');
 for(const[c,n]of[['Film','Filmler'],['Dizi','Diziler'],['Şarkı','Şarkılar'],['Albüm','Albümler'],['Kitap','Kitaplar']]){const b=item(n,c);b.ariaPressed='false';$('linkler').append(b)}
 let armed=true;document.addEventListener('mousemove',e=>{if(!matchMedia('(hover:hover)').matches||dlg.open)return;const acik=$('yan').classList.contains('acik');
 if(e.clientX>90)armed=true;
 if(!acik&&armed&&e.clientX<40&&e.clientY>80){armed=false;drawer(true);$('perde').hidden=true}
-else if(acik&&$('perde').hidden&&e.clientX>320)drawer(false)});
+else if(acik&&$('perde').hidden&&e.clientX>(alt.hidden?320:540))drawer(false)});
 async function hero(my){const box=el('div',{className:'vitrin'});$('satir').append(box);
 let list;try{const r=await fetch('/api/home?k=hero');if(!r.ok)throw 0;list=await r.json()}catch(e){list=[]}
 if(my!==seq)return;if(!list.length)return box.remove();let n=0;
@@ -237,11 +252,14 @@ const go=i=>{const{backdrop,overview,...x}=list[i];open(x)};
 const draw=()=>{const h=list[n],ok=d=>el('button',{className:'ok '+(d<0?'sol':'sag'),textContent:d<0?'‹':'›',ariaLabel:d<0?'Önceki':'Sonraki',onclick:()=>{n=(n+d+list.length)%list.length;draw()}});
 box.replaceChildren(el('div',{className:'sahne'},el('img',{className:'arka',src:h.backdrop,alt:''}),ok(-1),ok(1),el('div',{className:'bilgi'},el('img',{src:h.poster,alt:''}),el('div',{},el('h2',{textContent:h.title}),el('p',{textContent:(h.overview||'').slice(0,160)+((h.overview||'').length>160?'…':'')}),el('button',{className:'main',textContent:'★ Puanla',onclick:()=>go(n)})))),
 el('div',{className:'sirada'},el('h3',{textContent:'Sıradaki'}),...[1,2,3].map(d=>(n+d)%list.length).map(i=>el('button',{onclick:()=>go(i)},el('img',{src:list[i].poster,alt:''}),el('span',{},el('b',{textContent:list[i].title}),el('small',{textContent:list[i].type+', '+list[i].year}))))))};draw()}
-async function recent(my){const box=el('section');$('satir').append(box);
-const{data}=await db.from('reviews').select('*,items(*)').gt('rating',0).order('updated_at',{ascending:false}).limit(12);
+async function takipSirasi(my){const box=el('section');$('satir').append(box);const{data}=await db.from('follows').select('following').eq('follower',user.id);
+if(my!==seq||!data?.length)return box.remove();recent(my,box,data.map(x=>x.following),'Takip ettiklerin')}
+async function recent(my,box,ids,baslik='Son puanlananlar'){if(!box){box=el('section');$('satir').append(box)}
+let sorgu=db.from('reviews').select('*,items(*)').gt('rating',0);if(ids)sorgu=sorgu.in('user_id',ids);
+const{data}=await sorgu.order('updated_at',{ascending:false}).limit(12);
 if(my!==seq||!data?.length)return box.remove();
 const who=(await db.from('profiles').select('*').in('user_id',data.map(r=>r.user_id))).data||[];if(my!==seq)return;
-box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:'Son puanlananlar'})),el('div',{className:'serit'},...data.map(r=>hov(el('button',{className:'tile',onclick:()=>open(r.items)},cover(r.items),el('div',{},avatar(who.find(w=>w.user_id===r.user_id),r.author),' '+r.author,el('b',{textContent:r.items.title}),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),el('p',{textContent:r.body}))),r.items))));box.className='defter'}
+box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:baslik})),el('div',{className:'serit'},...data.map(r=>hov(el('button',{className:'tile',onclick:()=>open(r.items)},cover(r.items),el('div',{},avatar(who.find(w=>w.user_id===r.user_id),r.author),' '+r.author,el('b',{textContent:r.items.title}),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),el('p',{textContent:r.body}))),r.items))));box.className='defter'}
 let zaman,kapat,ses,sira=0;
 function durdur(){clearTimeout(zaman);clearTimeout(kapat);sira++;ses?.pause();ses=null;$('pencere')?.remove();document.querySelector('.bekle')?.classList.remove('bekle')}
 function hov(node,i){const tur=/^(am|mb)-song-/.test(i.id)?'sarki':/^(tmdb|ol|steam)-/.test(i.id)?'bilgi':'';if(!tur||!matchMedia('(hover:hover)').matches)return node;
@@ -265,7 +283,7 @@ addEventListener('scroll',e=>{if(!e.target.closest?.('#pencere'))durdur()},true)
 $('yan').append(el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
 async function home(my){say('');$('liste').replaceChildren();
 if(user&&me)$('satir').append(el('p',{className:'hosgeldin',textContent:`Tekrar hoş geldin, ${me.name}.`}));
-hero(my);recent(my);
+hero(my);if(user)takipSirasi(my);recent(my);
 const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
 source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
 const api=k=>()=>fetch('/api/home?k='+k).then(r=>{if(!r.ok)throw 0;return r.json()});
