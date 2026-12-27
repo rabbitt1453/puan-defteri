@@ -52,7 +52,16 @@ async function search(q, kind) {
     if (rows.length) return rows;
   }
   try {
-    const found = await apple(`search?media=music&entity=${kind === 'song' ? 'song' : 'album'}&limit=25&country=TR&term=${encodeURIComponent(q)}`);
+    const ara = country => apple(`search?media=music&entity=${kind}&limit=25&country=${country}&term=${encodeURIComponent(q)}`);
+    let found = await ara('TR');
+    // Albümler ve boş sonuçlar için ABD mağazasına da bak (bazı kayıtlar TR'de yok).
+    if (kind === 'album' || !found.length) {
+      const us = await ara('US').catch(() => []);
+      const ids = new Set(found.map(x => x.collectionId + ':' + x.trackId));
+      found = found.concat(us.filter(x => !ids.has(x.collectionId + ':' + x.trackId)));
+      // Adı birebir tutanlar öne
+      found.sort((a, b) => (String(b.collectionName).toLocaleLowerCase('tr') === q) - (String(a.collectionName).toLocaleLowerCase('tr') === q));
+    }
     const rows = found.map(toRow).filter(Boolean);
     await save(rows);
     await write('apple_searches?on_conflict=q,kind', { q, kind, ids: rows.map(r => r.apple_id), fetched_at: new Date().toISOString() });
@@ -90,6 +99,7 @@ async function tracks(row) {
   if (row.tracks_at && Date.now() - Date.parse(row.tracks_at) < REFRESH_AFTER)
     return read(`apple_music?kind=eq.song&album_id=eq.${row.apple_id}&order=apple_id`);
   const rows = (await apple(`lookup?id=${row.apple_id}&entity=song&limit=100&country=TR`)).map(toRow).filter(r => r?.kind === 'song');
+  if (!rows.length) rows.push(...(await apple(`lookup?id=${row.apple_id}&entity=song&limit=100&country=US`)).map(toRow).filter(r => r?.kind === 'song'));
   if (rows.length) {
     await save(rows);
     await write(`apple_music?apple_id=eq.${row.apple_id}&kind=eq.album`, { tracks_at: new Date().toISOString() }, 'PATCH');
