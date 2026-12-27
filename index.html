@@ -185,6 +185,7 @@ html dialog.ayar{width:min(720px,94vw);height:min(560px,88vh);padding:0}.ayar[op
 .renkler{display:flex;gap:8px}html .renkler button{width:30px;height:30px;padding:0;border:2px solid var(--card)}html .renkler button[aria-pressed=true]{outline:3px solid var(--ink)}html .tehlike{border-color:#c62828;color:#c62828}
 @media(max-width:600px){.ayargovde{grid-template-columns:1fr;grid-template-rows:auto 1fr}.sekmeler{flex-direction:row;overflow-x:auto;border-right:0}}
 html.durgun *,html.durgun *::before,html.durgun *::after{animation:none!important;transition:none!important}
+.uyeler{display:grid;gap:6px;max-height:55vh;overflow:auto}html button.uye{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:14px}.uye small{display:block;opacity:.65}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -468,7 +469,7 @@ else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlest
 box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
 yerlestir()}
 addEventListener('scroll',e=>{if(!e.target.closest?.('#pencere'))durdur()},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')durdur()});
-$('yan').append(el('button',{textContent:'⚙ Ayarlar',onclick:()=>{drawer(false);ayarlar()}}),el('button',{textContent:'⇪ Listeni taşı',onclick:()=>{drawer(false);iceAktar()}}),el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
+$('yan').append(el('button',{textContent:'👥 Üye ara',onclick:()=>{drawer(false);uyeler()}}),el('button',{textContent:'⚙ Ayarlar',onclick:()=>{drawer(false);ayarlar()}}),el('button',{textContent:'⇪ Listeni taşı',onclick:()=>{drawer(false);iceAktar()}}),el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
 function oklar(serit){if(serit.parentElement.classList.contains('ray'))return;const ray=el('div',{className:'ray'});serit.before(ray);
 const ok=(yon,t)=>el('button',{className:'kaydir '+(yon<0?'sol':'sag'),textContent:t,ariaLabel:yon<0?'Sola kaydır':'Sağa kaydır',hidden:true,onclick:()=>kaydir(serit,yon)});
 const sol=ok(-1,'‹'),sag=ok(1,'›'),bak=()=>{sol.hidden=serit.scrollLeft<=1;sag.hidden=serit.scrollLeft+serit.clientWidth>=serit.scrollWidth-2};
@@ -490,6 +491,14 @@ const yazi=el('p',{textContent:'Tavşanı takip ediyoruz…'}),perde=el('div',{i
 const bekle=new Promise(r=>setTimeout(r,1800));let secim;
 for(const u of kaynak.sort(()=>Math.random()-.5)){try{const r=await fetch(u);if(!r.ok)continue;const l=await r.json();if(l.length){secim=l[Math.floor(Math.random()*l.length)];break}}catch(e){}}
 await bekle;perde.remove();if(secim)open(secim);else say('Tavşan kayboldu, tekrar dene.')}
+// Üye arama
+const uyeBul=async(q,adet)=>{let s=db.from('profiles').select('*').order('name').limit(adet);if(q)s=s.ilike('name',`%${q.replace(/^@/,'').replace(/[\\%_]/g,'\\$&')}%`);const{data,error}=await s;if(error)throw error;return data.map(p=>({...p,uye:true}))};
+const uyeSatiri=(p,once)=>el('button',{className:'uye',onclick:()=>{once?.();history.replaceState(null,'',location.pathname);location.hash='u-'+p.user_id}},avatar(p),el('span',{},el('b',{textContent:p.name}),el('small',{textContent:p.hide_profile?'Gizli profil':'Üye'})));
+function uyeler(){let no=0,t;const giris=el('input',{type:'search',placeholder:'Kullanıcı adı ara',ariaLabel:'Kullanıcı adı ara'}),liste=el('div',{className:'uyeler'});
+const ara=async()=>{const n=++no;try{const l=await uyeBul(giris.value.trim(),30);if(n===no)liste.replaceChildren(...(l.length?l.map(p=>uyeSatiri(p,()=>dlg.close())):[el('p',{textContent:'Bu adda üye yok.'})]))}catch(e){if(n===no)liste.replaceChildren(el('p',{textContent:'Üyeler yüklenemedi.'}))}};
+giris.oninput=()=>{clearTimeout(t);t=setTimeout(ara,300)};
+dlg.replaceChildren(close(),el('h2',{textContent:'Üye ara'}),el('div',{className:'form'},giris,liste));if(!dlg.open)dlg.showModal();giris.focus();ara()}
+$('linkler').append(el('button',{textContent:'Üyeler',onclick:uyeler}));
 async function home(my){say('');$('liste').replaceChildren();
 {const kelime=['Bugün','hangi','deliğe',user&&me?'dalıyoruz,':'dalıyoruz?',...(user&&me?[me.name+'?']:[])];
 $('satir').append(el('section',{className:'karsilama'},el('h1',{},...kelime.flatMap((k,n)=>{const w=el('span',{textContent:k,className:user&&me&&n===4?'ad':''});w.style.animationDelay=n*.11+'s';return[w,' ']})),el('button',{className:'main sasirt',textContent:'🐇 Tavşanı takip et',onclick:()=>tavsan()})))}
@@ -509,8 +518,9 @@ const e=encodeURIComponent(q),gruplar=[];let kalan=4;
 const al=u=>fetch(u+e).then(r=>r.ok?r.json():[]).catch(()=>[]);
 const KAYNAK={Film:'/api/search?q=',Dizi:'/api/search?q=',Şarkı:'/api/music?type=song&q=',Albüm:'/api/music?type=album&q=',Kitap:'/api/books?q=',Oyun:'/api/games?q='};
 const istek=!cat?['/api/search?q=','/api/music?type=song&q=','/api/games?q=','/api/books?q=','/api/music?type=album&q='].map(al):KAYNAK[cat]?[al(KAYNAK[cat]).then(l=>l.filter(x=>x.type===cat))]:[db.from('items').select('*').eq('type',cat).ilike('title',`%${q}%`).limit(8).then(r=>r.data||[])];
+if(!cat)istek.push(uyeBul(q,3));
 kalan=istek.length;istek.forEach((p,n)=>p.then(l=>{if(no!==oneriNo)return;gruplar[n]=l.slice(0,cat?8:n<2?4:2);kalan--;const hepsi=gruplar.flat();
-oneri.replaceChildren(...hepsi.map(i=>el('button',{onclick:()=>{gizle();open(i)}},cover(i),el('span',{},el('b',{textContent:i.title}),el('small',{textContent:[i.type,i.creator,i.year].filter(Boolean).join(', ')})))),...(kalan?[el('p',{textContent:'Aranıyor…'})]:hepsi.length?[]:[el('p',{textContent:'Sonuç yok.'})]))}))}
+oneri.replaceChildren(...hepsi.sort((a,b)=>!!b.uye-!!a.uye).map(i=>i.uye?uyeSatiri(i,gizle):el('button',{onclick:()=>{gizle();open(i)}},cover(i),el('span',{},el('b',{textContent:i.title}),el('small',{textContent:[i.type,i.creator,i.year].filter(Boolean).join(', ')})))),...(kalan?[el('p',{textContent:'Aranıyor…'})]:hepsi.length?[]:[el('p',{textContent:'Sonuç yok.'})]))}))}
 $('ara').onkeydown=e=>{if(e.key==='Enter'){gizle();history.replaceState(null,'',location.pathname);view='k';load()}else if(e.key==='Escape')gizle()};
 $('ara').oninput=()=>{clearTimeout(timer);oneriNo++;timer=setTimeout(oner,500)};
 document.addEventListener('click',e=>{if(!e.target.closest('#oneri,#ara'))gizle()});
