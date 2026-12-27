@@ -80,6 +80,8 @@ button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-
 .zemin{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16;z-index:-1;pointer-events:none}.bulanik{filter:blur(24px)}
 .kunye.uclu{grid-template-columns:minmax(120px,240px) 1fr minmax(200px,340px)}.sahneler{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sahneler img{width:100%;border-radius:8px;display:block}
 @media(max-width:900px){.kunye.uclu{grid-template-columns:1fr}}
+.serit.sahneler button{flex:0 0 clamp(220px,24vw,340px);padding:0;border:0;background:none;border-radius:12px;overflow:hidden}.serit.sahneler img{aspect-ratio:16/9;object-fit:cover}
+#galeri{width:min(900px,90vw);padding:12px}#galeri img{display:block;width:100%;max-height:68vh;object-fit:contain;border-radius:10px}#galeri .row{justify-content:center;margin-bottom:0}
 </style></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -170,6 +172,11 @@ el('h2',{textContent:'Yorumlar'}),
 if(admin)hedef.append(yonet('Bu kaydı ve tüm yorumlarını sil',()=>db.from('items').delete().eq('id',i.id)));
 }
 const det=(id,i)=>id.startsWith('steam-')?'/api/games?id='+id:'/api/detail?'+new URLSearchParams({id,title:i?.title||'',artist:i?.creator||''});
+function galeri(list,n){const g=el('dialog',{id:'galeri'}),img=el('img',{alt:''}),sayac=el('span');
+const git=d=>{n=(n+d+list.length)%list.length;img.src=list[n];sayac.textContent=`${n+1} / ${list.length}`};
+g.append(img,el('div',{className:'row'},el('button',{textContent:'‹ Önceki',onclick:()=>git(-1)}),sayac,el('button',{textContent:'Sonraki ›',onclick:()=>git(1)}),el('button',{textContent:'Kapat',onclick:()=>g.close()})));
+g.onkeydown=e=>{if(e.key==='ArrowLeft')git(-1);if(e.key==='ArrowRight')git(1)};g.onclick=e=>{if(e.target===g)g.close()};g.onclose=()=>g.remove();
+document.body.append(g);git(0);g.showModal()}
 const bellek=new Map();
 function open(i){bellek.set(i.id,i);durdur();dlg.close();const h='#i='+encodeURIComponent(i.id);if(location.hash===h)load();else location.hash=h}
 function istatistik(rows){const p=rows.filter(r=>r.rating>0),say10=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...say10);
@@ -185,7 +192,8 @@ if(my!==seq)return;
 if(!i){if(!d.base)return say('Bu sayfa bulunamadı.');i={id,...d.base};bellek.set(id,i);ekran();yorumlar(i,alt)}
 ciz(d);ek.replaceChildren();
 const zemin=d.image||i.poster;if(zemin)$('sayfa').prepend(el('img',{className:'zemin'+(d.image?'':' bulanik'),src:zemin,alt:''}));
-if(d.shots?.length){const k=bilgi.querySelector('.kunye');k.classList.add('uclu');k.append(el('div',{className:'sahneler'},...d.shots.map(u=>el('a',{href:u,target:'_blank',rel:'noopener'},el('img',{src:u,alt:'',loading:'lazy'})))))}if(d.hata)ek.textContent='Ayrıntılar alınamadı, sayfayı yenile.';
+if(d.shots?.length){const buyuk=d.shots.map(u=>u.replace('/w500/','/w1280/').replace('.600x338','.1920x1080'));
+ek.prepend(el('h2',{textContent:'Görseller'}),el('div',{className:'serit sahneler'},...d.shots.map((u,n)=>el('button',{ariaLabel:'Görseli büyüt',onclick:()=>galeri(buyuk,n)},el('img',{src:u,alt:'',loading:'lazy'})))))}
 const video=k=>el('iframe',{className:'video',src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(k),allow:'encrypted-media; fullscreen',title:'Video'});
 if(d.trailer||d.video)ek.append(el('h2',{textContent:d.trailer?'Fragman':'Dinle'}),video(d.trailer||d.video));
 if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),el('audio',{controls:true,autoplay:true,src:d.preview}),el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'})));
