@@ -12,6 +12,7 @@ module.exports = async (req, res) => {
       id: `tmdb-${x.media_type}-${x.id}`,
       type: x.media_type === 'movie' ? 'Film' : 'Dizi',
       title: x.title || x.name,
+      original: x.original_title || x.original_name,
       creator: '',
       year: (x.release_date || x.first_air_date || '').slice(0, 4),
       poster: x.poster_path ? `https://image.tmdb.org/t/p/w342${x.poster_path}` : null

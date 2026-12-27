@@ -152,7 +152,7 @@ module.exports = async (req, res) => {
     }
     const q = String(req.query.q || '').slice(0, 80).toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
     if (!q) return res.json([]);
-    const rows = req.query.type === 'album' ? await search(q, 'album') : await songs(q);
+    const rows = req.query.type === 'album' ? await search(q, 'album') : req.query.tek ? await search(q, 'song') : await songs(q);
     res.setHeader('Cache-Control', 's-maxage=3600');
     res.json(rows.map(toItem));
   } catch (e) {
