@@ -62,6 +62,16 @@ async function search(q, kind) {
       // Adı birebir tutanlar öne
       found.sort((a, b) => (String(b.collectionName).toLocaleLowerCase('tr') === q) - (String(a.collectionName).toLocaleLowerCase('tr') === q));
     }
+    // Apple araması bazı albümleri atlıyor: adı tutan yoksa sanatçının albüm listesine bak.
+    const ad = x => String(x.collectionName || '').toLocaleLowerCase('en');
+    const tutar = x => ad(x) && (ad(x).includes(q) || q.split(' ').includes(ad(x)));
+    if (kind === 'album' && !found.some(tutar) && found[0]?.artistId) {
+      for (const country of ['US', 'TR']) {
+        const hepsi = await apple(`lookup?id=${found[0].artistId}&entity=album&limit=200&country=${country}`).catch(() => []);
+        const eslesen = hepsi.filter(x => x.wrapperType === 'collection' && tutar(x));
+        if (eslesen.length) { found = eslesen.concat(found); break; }
+      }
+    }
     const rows = found.map(toRow).filter(Boolean);
     await save(rows);
     await write('apple_searches?on_conflict=q,kind', { q, kind, ids: rows.map(r => r.apple_id), fetched_at: new Date().toISOString() });
