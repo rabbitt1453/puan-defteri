@@ -165,6 +165,14 @@ html input[type=checkbox]:checked{background:var(--acc)}html input[type=checkbox
 progress{width:100%;height:12px;margin-top:14px;appearance:none;border:0;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 15%,transparent)}
 progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress-value{background:var(--acc);border-radius:99px;transition:width .4s}progress::-moz-progress-bar{background:var(--acc)}
 @media(prefers-reduced-motion:reduce){.yukle::before,.zipla::before,.serit>p.yukle{animation:none}}
+.sahne{cursor:pointer}.sahne .arka{transition:transform .4s}.sahne:hover .arka{transform:scale(1.03)}
+.karsilama{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.karsilama h1{margin:0}
+.karsilama h1 span{display:inline-block;animation:cik .6s cubic-bezier(.2,1.5,.4,1) both}.karsilama .ad{color:var(--acc);animation:cik .6s cubic-bezier(.2,1.5,.4,1) both,salla 2.4s ease-in-out 1.4s infinite!important}
+@keyframes cik{from{opacity:0;transform:translateY(34px) rotate(5deg)}}@keyframes salla{0%,70%,100%{transform:none}78%{transform:translateY(-9px) rotate(-4deg)}88%{transform:rotate(3deg)}}
+.sasirt{font-size:18px!important;font-weight:800;padding:13px 24px;box-shadow:5px 5px 0 var(--ink)}.sasirt:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+#dalis{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 94%,transparent);font-size:22px;font-weight:800}
+#dalis img{width:140px;animation:dal .7s ease-in-out infinite}@keyframes dal{0%{transform:translateY(-40px) rotate(-8deg)}60%{transform:translateY(20px) scale(.85) rotate(8deg)}100%{transform:translateY(-40px) rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.karsilama h1 span,.karsilama .ad,#dalis img{animation:none!important}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -395,7 +403,7 @@ let list;try{const r=await fetch('/api/home?k=hero');if(!r.ok)throw 0;list=await
 if(my!==seq)return;if(!list.length)return box.remove();let n=0;
 const go=i=>{const{backdrop,overview,...x}=list[i];open(x)};
 const draw=()=>{const h=list[n],ok=d=>el('button',{className:'ok '+(d<0?'sol':'sag'),textContent:d<0?'‹':'›',ariaLabel:d<0?'Önceki':'Sonraki',onclick:()=>{n=(n+d+list.length)%list.length;draw()}});
-box.replaceChildren(el('div',{className:'sahne'},el('img',{className:'arka',src:h.backdrop,alt:''}),ok(-1),ok(1),el('div',{className:'bilgi'},el('img',{src:h.poster,alt:''}),el('div',{},el('h2',{textContent:h.title}),el('p',{textContent:(h.overview||'').slice(0,160)+((h.overview||'').length>160?'…':'')}),el('button',{className:'main',textContent:'★ Puanla',onclick:()=>go(n)})))),
+box.replaceChildren(el('div',{className:'sahne',title:h.title+' sayfasını aç',onclick:e=>{if(!e.target.closest('button'))go(n)}},el('img',{className:'arka',src:h.backdrop,alt:''}),ok(-1),ok(1),el('div',{className:'bilgi'},el('img',{src:h.poster,alt:''}),el('div',{},el('h2',{textContent:h.title}),el('p',{textContent:(h.overview||'').slice(0,160)+((h.overview||'').length>160?'…':'')}),el('button',{className:'main',textContent:'★ Puanla',onclick:()=>go(n)})))),
 el('div',{className:'sirada'},el('h3',{textContent:'Sıradaki'}),...[1,2,3].map(d=>(n+d)%list.length).map(i=>el('button',{onclick:()=>go(i)},el('img',{src:list[i].poster,alt:''}),el('span',{},el('b',{textContent:list[i].title}),el('small',{textContent:list[i].type+', '+list[i].year}))))))};draw()}
 async function takipSirasi(my){const box=el('section');$('satir').append(box);const{data}=await db.from('follows').select('following').eq('follower',user.id);
 if(my!==seq||!data?.length)return box.remove();recent(my,box,data.map(x=>x.following),'Takip ettiklerin')}
@@ -446,9 +454,16 @@ function giris(node,from){node?.animate([{opacity:0,transform:from},{opacity:1,t
 const goster0=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){goster0.call(this);giris(this,'translateY(32px) scale(.96)')};
 const bekleyen=()=>document.querySelectorAll('p,#durum').forEach(p=>p.classList.toggle('yukle',/(Yükleniyor|Aranıyor|yükleniyor|Kaydediliyor)…$/.test(p.textContent)));
 new MutationObserver(bekleyen).observe(document.body,{childList:true,subtree:true,characterData:true});bekleyen();
+// Netflix'teki "Beni şaşırt": rastgele kategori, rastgele içerik
+async function sasirt(dugme){if(dugme.disabled)return;dugme.disabled=true;
+const perde=el('div',{id:'dalis',role:'status'},el('img',{src:'/logo.svg',alt:''}),el('p',{textContent:'Deliğe dalıyoruz…'}));document.body.append(perde);
+const kaynak=['/api/home?k=movie','/api/home?k=tv','/api/home?k=song','/api/home?k=album','/api/home?k=book','/api/games'].sort(()=>Math.random()-.5);
+const bekle=new Promise(r=>setTimeout(r,1400));let secim;
+for(const u of kaynak){try{const r=await fetch(u);if(!r.ok)continue;const l=await r.json();if(l.length){secim=l[Math.floor(Math.random()*l.length)];break}}catch(e){}}
+await bekle;perde.remove();dugme.disabled=false;if(secim)open(secim);else say('Şu an bir şey bulamadım, tekrar dene.')}
 async function home(my){say('');$('liste').replaceChildren();
-if(user&&me)$('satir').append(el('section',{className:'karsilama'},el('h1',{},'Bugün hangi deliğe dalıyoruz, ',el('em',{textContent:me.name}),'?'),
-el('div',{},...[['Film','🎬'],['Dizi','📺'],['Şarkı','🎧'],['Kitap','📚'],['Oyun','🎮']].map(([c,i])=>el('button',{textContent:i+' '+c,onclick:()=>pick(c)})))));
+{const kelime=['Bugün','hangi','deliğe',user&&me?'dalıyoruz,':'dalıyoruz?',...(user&&me?[me.name+'?']:[])];
+$('satir').append(el('section',{className:'karsilama'},el('h1',{},...kelime.flatMap((k,n)=>{const w=el('span',{textContent:k,className:user&&me&&n===4?'ad':''});w.style.animationDelay=n*.11+'s';return[w,' ']})),el('button',{className:'main sasirt',textContent:'🎲 Beni şaşırt',onclick:e=>sasirt(e.target)})))}
 hero(my);if(user)takipSirasi(my);recent(my);
 const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
 source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
