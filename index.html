@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puan Defteri</title>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rabbithole</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef0f7;--card:#fff;--ink:#191733;--acc:#3b35d6;--star:#c77700;color-scheme:light dark}
@@ -108,8 +108,9 @@ dialog[open]{opacity:1;transform:none}
 dialog::backdrop{opacity:0;transition:opacity .22s ease,overlay .28s allow-discrete,display .28s allow-discrete}dialog[open]::backdrop{opacity:1}
 @starting-style{dialog[open]::backdrop{opacity:0}}
 @media(prefers-reduced-motion:reduce){#yan,#alt,.pencere,dialog{transition-duration:.01s}}
+#ev{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}header b{letter-spacing:-.02em;font-size:22px}@media(max-width:520px){header b{display:none}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
-<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
+<header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
 <footer><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="/tmdb.svg" alt="TMDB" style="width:110px;display:block;margin-bottom:8px"></a><small>Kitap verisi: Open Library. Müzik verisi: Apple. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
 <nav><button data-v="k" aria-pressed="true">⌂ Keşfet</button><button data-v="l">♡ Listem</button><button data-v="d">☺ Profilim</button></nav>
