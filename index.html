@@ -3,6 +3,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Rabbithole"><meta property="og:title" content="Rabbithole: film, dizi, müzik, kitap ve oyun puanla"><meta property="og:description" content="Film, dizi, şarkı, albüm, kitap ve oyunları puanla, incele, listene ekle. Arkadaşlarını takip et, ortak zevkinizi keşfet."><meta property="og:url" content="https://rabbithole-tr.vercel.app/"><meta property="og:image" content="https://rabbithole-tr.vercel.app/paylas.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Rabbithole","alternateName":["rabbithole puan","rabbithole tr"],"url":"https://rabbithole-tr.vercel.app/"}</script><link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef0f7;--card:#fff;--ink:#191733;--acc:#3b35d6;--star:#c77700;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#15142a;--card:#201e3b;--ink:#eeedfb;--acc:#9d98ff;--star:#ffb93d}}
@@ -126,6 +127,19 @@ input,select,textarea{font-size:16px}
 }
 @media(max-width:500px){#giris.main{font-size:0}#giris.main::after{content:'Giriş';font-size:14px}.kunye>.cov{justify-self:center;max-width:200px}}
 @media(max-width:340px){header b{display:none}}
+/* Dergi teması: kâğıt, mor mürekkep, mercan */
+html:root{--bg:#f4eee2;--card:#fffaf0;--ink:#241a33;--acc:#d9432f;--star:#a96f00;color-scheme:light}
+html:root[data-theme=dark]{--bg:#1a1423;--card:#2a2038;--ink:#f3edf7;--acc:#ff6b5e;--star:#ffc94a;color-scheme:dark}
+html header{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:2px solid var(--ink)}
+html h1,html h2,html h3,html header b,html .hosgeldin,html .kunye h1{font-family:'Playfair Display',Georgia,serif;letter-spacing:0}
+.bas{border-top:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding-top:14px}.bas h2{font-size:27px}
+html .tile .cov{border-radius:10px;border:1.5px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}html .tile:hover .cov{outline:0;transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--acc)}
+html .serit{padding:6px 10px 14px 2px}.tile>div:not(.cov){font-family:'Playfair Display',Georgia,serif;font-size:16px;margin-top:12px}
+html button,html input,html select,html textarea{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+html .rev,html .defter .tile,html .sirada button{border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}html .rev{margin-bottom:14px}
+html .defter .tile .cov{box-shadow:none}html .sahne{border-radius:14px;border:1.5px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+html #oneri,html #alt,html .pencere,html #menu,html dialog,html #yan{border:1.5px solid var(--ink)}
+html nav{border-top:2px solid var(--ink)}html nav button{border-color:transparent}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -249,8 +263,8 @@ kutu.before(el('div',{className:'rev'},el('h3',{textContent:ortak.length?`Ortak 
 async function etiketSayfasi(my){say('Yükleniyor…');const{data,error}=await db.from('reviews').select('*,items(*)').contains('tags',[etiket]).limit(200);if(my!==seq)return;if(error)return say('Yüklenemedi.');
 const list=[...new Map(data.map(r=>[r.item_id,r.items])).values()].sort((a,b)=>a.type.localeCompare(b.type,'tr'));say('');$('sayfa').replaceChildren(el('h2',{textContent:'#'+etiket}),el('div',{className:'grid'},...list.map(tile)))}
 function ayarlar(){const kutu=(t,k)=>{const c=el('input',{type:'checkbox',checked:!!me?.[k]});c.onchange=async()=>{const{data,error}=await db.from('profiles').update({[k]:c.checked}).eq('user_id',user.id).select().maybeSingle();if(data)me=data;else{c.checked=!c.checked;alert(error?.message||'Önce “Profili düzenle”den ad kaydet.')}};return el('label',{},c,' '+t)};
-const acik=el('input',{type:'checkbox',checked:localStorage.tema==='light'});acik.onchange=()=>{localStorage.tema=acik.checked?'light':'';document.documentElement.dataset.theme=localStorage.tema};
-dlg.replaceChildren(close(),el('h2',{textContent:'Ayarlar'}),el('div',{className:'form'},el('label',{},acik,' Açık tema'),kutu('Profilimi ve incelemelerimi gizle','hide_profile'),kutu('Kuyruk listemi gizle','hide_list'),el('h3',{textContent:'Hesabı sil'}),el('p',{textContent:'Puanların, yorumların ve listen kalıcı olarak silinir.'}),
+const acik=el('input',{type:'checkbox',checked:localStorage.tema==='dark'});acik.onchange=()=>{localStorage.tema=acik.checked?'dark':'';document.documentElement.dataset.theme=localStorage.tema};
+dlg.replaceChildren(close(),el('h2',{textContent:'Ayarlar'}),el('div',{className:'form'},el('label',{},acik,' Koyu tema'),kutu('Profilimi ve incelemelerimi gizle','hide_profile'),kutu('Kuyruk listemi gizle','hide_list'),el('h3',{textContent:'Hesabı sil'}),el('p',{textContent:'Puanların, yorumların ve listen kalıcı olarak silinir.'}),
 el('button',{textContent:'Hesabımı sil',onclick:async()=>{if(prompt('Onaylamak için SİL yaz')!=='SİL')return;const{data}=await db.auth.getSession();const r=await fetch('/api/delete-account',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});if(!r.ok)return alert('Silinemedi.');await db.auth.signOut({scope:'local'});location.href='/'}})));if(!dlg.open)dlg.showModal()}
 const tazele=(id,a,i)=>{if(!id.startsWith('am-')||a.denendi)return;a.denendi=true;fetch(det(id,i)+'&refresh=1').then(r=>r.json()).then(d=>{if(d.preview){a.src=d.preview;a.play().catch(()=>{})}}).catch(()=>{})};
 const det=(id,i)=>id.startsWith('am-')?'/api/music?id='+id:id.startsWith('steam-')?'/api/games?id='+id:'/api/detail?'+new URLSearchParams({id,title:i?.title||'',artist:i?.creator||''});
