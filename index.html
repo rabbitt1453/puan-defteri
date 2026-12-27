@@ -85,7 +85,7 @@ button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-
 </style></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
-<footer><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="/tmdb.svg" alt="TMDB" style="width:110px;display:block;margin-bottom:8px"></a><small>Kitap verisi: Open Library. Müzik verisi: MusicBrainz ve Cover Art Archive. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+<footer><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="/tmdb.svg" alt="TMDB" style="width:110px;display:block;margin-bottom:8px"></a><small>Kitap verisi: Open Library. Müzik verisi: Apple. Film ve dizi verisi: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
 <nav><button data-v="k" aria-pressed="true">⌂ Keşfet</button><button data-v="l">♡ Listem</button><button data-v="d">☺ Profilim</button></nav>
 <div id="perde" hidden></div><aside id="yan" inert><h2>Kategoriler</h2><div id="kat"></div></aside>
 <dialog id="dlg"></dialog>
@@ -171,7 +171,8 @@ el('h2',{textContent:'Yorumlar'}),
 ...rows.filter(r=>r.rating>0||r.body).map(r=>el('div',{className:'rev'},avatar(who.find(w=>w.user_id===r.user_id),r.author),' ',el('button',{textContent:r.author,onclick:()=>{dlg.close();location.hash='u-'+r.user_id}}),` ${star(r.rating)}\n${r.body}`,admin&&el('p',{},yonet('Yorumu sil',()=>db.from('reviews').delete().eq('user_id',r.user_id).eq('item_id',r.item_id))))));
 if(admin)hedef.append(yonet('Bu kaydı ve tüm yorumlarını sil',()=>db.from('items').delete().eq('id',i.id)));
 }
-const det=(id,i)=>id.startsWith('steam-')?'/api/games?id='+id:'/api/detail?'+new URLSearchParams({id,title:i?.title||'',artist:i?.creator||''});
+const tazele=(id,a,i)=>{if(!id.startsWith('am-')||a.denendi)return;a.denendi=true;fetch(det(id,i)+'&refresh=1').then(r=>r.json()).then(d=>{if(d.preview){a.src=d.preview;a.play().catch(()=>{})}}).catch(()=>{})};
+const det=(id,i)=>id.startsWith('am-')?'/api/music?id='+id:id.startsWith('steam-')?'/api/games?id='+id:'/api/detail?'+new URLSearchParams({id,title:i?.title||'',artist:i?.creator||''});
 function galeri(list,n){const g=el('dialog',{id:'galeri'}),img=el('img',{alt:''}),sayac=el('span');
 const git=d=>{n=(n+d+list.length)%list.length;img.src=list[n];sayac.textContent=`${n+1} / ${list.length}`};
 g.append(img,el('div',{className:'row'},el('button',{textContent:'‹ Önceki',onclick:()=>git(-1)}),sayac,el('button',{textContent:'Sonraki ›',onclick:()=>git(1)}),el('button',{textContent:'Kapat',onclick:()=>g.close()})));
@@ -187,7 +188,7 @@ const bilgi=el('div'),ek=el('div'),alt=el('div');
 const ciz=d=>{const msg=el('span',{role:'status'});bilgi.replaceChildren(el('div',{className:'kunye'},cover(i),el('div',{},el('h1',{textContent:i.title}),el('p',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')),el('p',{textContent:d.text||''}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1])),el('button',{textContent:'Bağlantıyı kopyala',onclick:()=>navigator.clipboard.writeText(location.href).then(()=>msg.textContent=' Kopyalandı')}),msg)))};
 const ekran=()=>{$('sayfa').replaceChildren(bilgi,ek,alt);say('')};
 if(i){ciz({});ekran();yorumlar(i,alt)}
-let d={};if(/^(tmdb|ol|mb|steam)-/.test(id)){ek.textContent='Ayrıntılar yükleniyor…';try{const r=await fetch(det(id,i));if(!r.ok)throw 0;d=await r.json()}catch(e){d={hata:true}}}
+let d={};if(/^(tmdb|ol|mb|am|steam)-/.test(id)){ek.textContent='Ayrıntılar yükleniyor…';try{const r=await fetch(det(id,i));if(!r.ok)throw 0;d=await r.json()}catch(e){d={hata:true}}}
 if(my!==seq)return;
 if(!i){if(!d.base)return say('Bu sayfa bulunamadı.');i={id,...d.base};bellek.set(id,i);ekran();yorumlar(i,alt)}
 ciz(d);ek.replaceChildren();
@@ -196,9 +197,9 @@ if(d.shots?.length){const buyuk=d.shots.map(u=>u.replace('/w500/','/w1280/').rep
 ek.prepend(el('h2',{textContent:'Görseller'}),el('div',{className:'serit sahneler'},...d.shots.map((u,n)=>el('button',{ariaLabel:'Görseli büyüt',onclick:()=>galeri(buyuk,n)},el('img',{src:u,alt:'',loading:'lazy'})))))}
 const video=k=>el('iframe',{className:'video',src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(k),allow:'encrypted-media; fullscreen',title:'Video'});
 if(d.trailer||d.video)ek.append(el('h2',{textContent:d.trailer?'Fragman':'Dinle'}),video(d.trailer||d.video));
-if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),el('audio',{controls:true,autoplay:true,src:d.preview}),el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'})));
-if(i.id.startsWith('mb-song-')&&!d.preview&&!d.video&&!d.hata)ek.append(el('p',{textContent:'Bu şarkının önizlemesi bulunamadı.'}));
-if(i.id.startsWith('mb-album-')&&!d.tracks?.length&&!d.hata)ek.append(el('p',{textContent:'Bu albümün şarkı listesi alınamadı.'}));
+if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),el('audio',{controls:true,autoplay:true,src:d.preview,onerror:e=>tazele(i.id,e.target,i)}),...(d.link?[el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}))]:[]));
+if(/^(am|mb)-song-/.test(i.id)&&!d.preview&&!d.video&&!d.hata)ek.append(el('p',{textContent:'Bu şarkının önizlemesi bulunamadı.'}));
+if(/^(am|mb)-album-/.test(i.id)&&!d.tracks?.length&&!d.hata)ek.append(el('p',{textContent:'Bu albümün şarkı listesi alınamadı.'}));
 if(i.type==='Şarkı')ek.append(el('p',{},...[['Spotify’da ara','https://open.spotify.com/search/'],['YouTube’da ara','https://www.youtube.com/results?search_query=']].flatMap(([t,u])=>[el('a',{href:u+encodeURIComponent(i.creator+' '+i.title),target:'_blank',rel:'noopener',textContent:t}),'  '])));
 if(d.tracks?.length)ek.append(el('h2',{textContent:'Şarkılar'}),el('ol',{className:'parcalar'},...d.tracks.map(t=>el('li',{},el('button',{textContent:t.title,onclick:()=>open(t)})))))}
 function login(uye){const mail=el('input',{type:'email',placeholder:'E-posta adresin',autocomplete:'email'}),sifre=el('input',{type:'password',placeholder:uye?'Şifre (en az 8 karakter)':'Şifre',autocomplete:uye?'new-password':'current-password'}),msg=el('p',{role:'status'});
@@ -243,7 +244,7 @@ const who=(await db.from('profiles').select('*').in('user_id',data.map(r=>r.user
 box.replaceChildren(el('div',{className:'bas'},el('h2',{textContent:'Son puanlananlar'})),el('div',{className:'serit'},...data.map(r=>hov(el('button',{className:'tile',onclick:()=>open(r.items)},cover(r.items),el('div',{},avatar(who.find(w=>w.user_id===r.user_id),r.author),' '+r.author,el('b',{textContent:r.items.title}),el('span',{className:'s',textContent:'★'.repeat(Math.floor(r.rating))+(r.rating%1?'½':'')}),el('p',{textContent:r.body}))),r.items))));box.className='defter'}
 let zaman,kapat,ses,sira=0;
 function durdur(){clearTimeout(zaman);clearTimeout(kapat);sira++;ses?.pause();ses=null;$('pencere')?.remove();document.querySelector('.bekle')?.classList.remove('bekle')}
-function hov(node,i){const tur=i.id.startsWith('mb-song-')?'sarki':/^(tmdb|ol|steam)-/.test(i.id)?'bilgi':'';if(!tur||!matchMedia('(hover:hover)').matches)return node;
+function hov(node,i){const tur=/^(am|mb)-song-/.test(i.id)?'sarki':/^(tmdb|ol|steam)-/.test(i.id)?'bilgi':'';if(!tur||!matchMedia('(hover:hover)').matches)return node;
 const sure=tur==='sarki'?1000:1500;
 node.addEventListener('mouseenter',()=>{if(node.contains($('pencere'))){clearTimeout(kapat);return}clearTimeout(kapat);clearTimeout(zaman);node.style.setProperty('--sure',sure+'ms');node.classList.add('bekle');zaman=setTimeout(()=>goster(node,i,tur),sure)});
 node.addEventListener('mouseleave',()=>{clearTimeout(zaman);node.classList.remove('bekle');kapat=setTimeout(durdur,300)});
@@ -256,7 +257,7 @@ if(my!==sira)return;const bas=[el('h3',{textContent:i.title}),el('p',{textConten
 if(tur==='sarki'&&d.video){box.replaceChildren(...bas,el('iframe',{src:`https://www.youtube.com/embed/${encodeURIComponent(d.video)}?autoplay=1&start=30`,allow:'autoplay; encrypted-media',title:'YouTube oynatıcı',style:'width:100%;height:210px;border:0'}))}
 else if(tur==='sarki'){const not=el('p',{textContent:d.preview?'Önizleme çalıyor…':d.hata?'Önizleme alınamadı.':'Bu şarkının önizlemesi bulunamadı.'});
 box.replaceChildren(...bas,not,...(d.preview?[el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}),el('p',{textContent:'Önizleme Apple’dan.'})]:[['Spotify’da ara','https://open.spotify.com/search/'],['YouTube’da ara','https://www.youtube.com/results?search_query=']].map(([t,u])=>el('p',{},el('a',{href:u+encodeURIComponent((i.creator||'')+' '+i.title),target:'_blank',rel:'noopener',textContent:t})))));
-if(d.preview){ses=new Audio(d.preview);ses.volume=.6;ses.play().catch(()=>not.textContent='Ses için sayfada bir yere bir kez tıkla.')}}
+if(d.preview){ses=new Audio(d.preview);ses.volume=.6;const a=ses;a.onerror=()=>tazele(i.id,a,i);ses.play().catch(()=>not.textContent='Ses için sayfada bir yere bir kez tıkla.')}}
 else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlestir;
 box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
 yerlestir()}
