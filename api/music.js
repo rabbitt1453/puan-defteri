@@ -39,8 +39,8 @@ module.exports = async (req, res) => {
       for (const p of pop) counts[p.recording_mbid || p.release_group_mbid] = p.total_listen_count || 0;
       out = found.sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)).map(x => {
         // Önce resmî stüdyo albümü, sonra diğer yayınlar.
-        const puan = r => (r.status === 'Official' ? 4 : 0) + (r['release-group']?.['primary-type'] === 'Album' ? 2 : 0) + (r['release-group']?.['secondary-types'] ? 0 : 1);
-        const releases = [...(x.releases || [])].sort((a, b) => puan(b) - puan(a));
+        const puan = r => (r.status === 'Official' ? 4 : 0) + (r['release-group']?.['primary-type'] === 'Album' ? 2 : 0) + (r['release-group']?.['secondary-types'] ? 0 : 8);
+        const releases = (x.releases || []).filter(r => !r['release-group']?.['secondary-types']?.includes('DJ-mix')).sort((a, b) => puan(b) - puan(a));
         const release = releases[0];
         const covers = [...new Set((album ? [x.id] : releases.map(r => r['release-group']?.id)).filter(Boolean))]
           .slice(0, 5).map(g => `https://coverartarchive.org/release-group/${g}/front-250`);

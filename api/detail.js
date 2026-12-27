@@ -60,7 +60,8 @@ module.exports = async (req, res) => {
       // Önce Türkiye, sonra ABD mağazası.
       for (const country of ['TR', 'US']) {
         const d = await get(`https://itunes.apple.com/search?media=music&entity=song&limit=50&country=${country}&term=${encodeURIComponent(`${artist} ${title}`)}`).catch(() => ({ results: [] }));
-        const hit = d.results.find(x => x.previewUrl && a && ad(x.trackName) === ad(title) && norm(x.artistName).includes(a));
+        const temiz = d.results.filter(x => !/dj mix|megamix|karaoke|mixed/i.test(`${x.collectionName} ${x.trackName}`));
+        const hit = temiz.find(x => x.previewUrl && a && ad(x.trackName) === ad(title) && norm(x.artistName).includes(a));
         if (hit) { out = { preview: hit.previewUrl, link: hit.trackViewUrl }; break; }
       }
       // Apple'da yoksa YouTube (günde 100 arama hakkı var).
