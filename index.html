@@ -112,6 +112,20 @@ dialog::backdrop{opacity:0;transition:opacity .22s ease,overlay .28s allow-discr
 @starting-style{dialog[open]::backdrop{opacity:0}}
 @media(prefers-reduced-motion:reduce){#yan,#alt,.pencere,dialog{transition-duration:.01s}}
 #ev{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px}header b{letter-spacing:-.02em;font-size:22px}@media(max-width:520px){header b{display:none}}
+/* Telefon */
+@media(max-width:700px){
+header{padding:8px 12px}header .row{flex-wrap:wrap;overflow:visible;margin:0;padding:0;row-gap:8px}
+header b{display:inline;font-size:19px}#giris{margin-left:0;padding:8px 14px}#ekle{margin-left:auto;padding:8px 12px}
+#ara{order:5;flex:1 1 100%;margin:0;font-size:16px}
+#linkler{display:flex;order:6;flex:1 1 100%;overflow-x:auto;scrollbar-width:none}#linkler button{padding:5px 12px;flex:none}
+main,footer{padding-left:12px;padding-right:12px}#menu{right:12px;top:52px}
+.sahne{height:300px;border-radius:16px}.ok{top:28%;font-size:24px;padding:6px 10px}.bilgi{left:12px;right:12px;bottom:12px;gap:12px}
+.serit{gap:12px}.serit .tile{flex-basis:128px}.defter .tile{flex-basis:260px}.bas{margin:24px 0 8px}.bas h2{font-size:19px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
+input,select,textarea{font-size:16px}
+}
+@media(max-width:500px){#giris.main{font-size:0}#giris.main::after{content:'Giriş';font-size:14px}.kunye>.cov{justify-self:center;max-width:200px}}
+@media(max-width:340px){header b{display:none}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
