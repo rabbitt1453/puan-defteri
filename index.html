@@ -154,7 +154,8 @@ else if(view!=='k'){$('liste').replaceChildren();if(uid)mine=check(await db.from
 if(view==='k'){let s=db.from('item_stats').select('*').order('score',{ascending:false}).limit(60);
 if(q)s=s.ilike('title',`%${q}%`);if(cat)s=s.eq('type',cat);list=genre&&!q?[]:check(await s);
 let failed=false;const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{failed=true;return[]}),e=encodeURIComponent(q);
-const calls=[];if(q&&(!cat||cat==='Oyun'))calls.push(get('/api/games?q='+e));
+const calls=[];if(q&&!cat)calls.push(get('/api/music?type=album&q='+e));
+if(q&&(!cat||cat==='Oyun'))calls.push(get('/api/games?q='+e));
 if(!q){if(cat==='Oyun'&&!genre)calls.push(get('/api/games'));else if(KIND[cat])calls.push(get('/api/home?k='+KIND[cat]+'&genre='+genre))}else if(!cat||cat==='Film'||cat==='Dizi')calls.push(get('/api/search?q='+e));
 if(q&&(!cat||cat==='Şarkı'||cat==='Albüm'))calls.push(get('/api/music?type='+(cat==='Albüm'?'album':'song')+'&q='+e));
 if(q&&(!cat||cat==='Kitap'))calls.push(get('/api/books?q='+e));
@@ -380,7 +381,7 @@ oneri.hidden=false;oneri.style.top=$('ara').getBoundingClientRect().bottom+6+'px
 const e=encodeURIComponent(q),gruplar=[];let kalan=4;
 const al=u=>fetch(u+e).then(r=>r.ok?r.json():[]).catch(()=>[]);
 const KAYNAK={Film:'/api/search?q=',Dizi:'/api/search?q=',Şarkı:'/api/music?type=song&q=',Albüm:'/api/music?type=album&q=',Kitap:'/api/books?q=',Oyun:'/api/games?q='};
-const istek=!cat?['/api/search?q=','/api/music?type=song&q=','/api/games?q=','/api/books?q='].map(al):KAYNAK[cat]?[al(KAYNAK[cat]).then(l=>l.filter(x=>x.type===cat))]:[db.from('items').select('*').eq('type',cat).ilike('title',`%${q}%`).limit(8).then(r=>r.data||[])];
+const istek=!cat?['/api/search?q=','/api/music?type=song&q=','/api/games?q=','/api/books?q=','/api/music?type=album&q='].map(al):KAYNAK[cat]?[al(KAYNAK[cat]).then(l=>l.filter(x=>x.type===cat))]:[db.from('items').select('*').eq('type',cat).ilike('title',`%${q}%`).limit(8).then(r=>r.data||[])];
 kalan=istek.length;istek.forEach((p,n)=>p.then(l=>{if(no!==oneriNo)return;gruplar[n]=l.slice(0,cat?8:n<2?4:2);kalan--;const hepsi=gruplar.flat();
 oneri.replaceChildren(...hepsi.map(i=>el('button',{onclick:()=>{gizle();open(i)}},cover(i),el('span',{},el('b',{textContent:i.title}),el('small',{textContent:[i.type,i.creator,i.year].filter(Boolean).join(', ')})))),...(kalan?[el('p',{textContent:'Aranıyor…'})]:hepsi.length?[]:[el('p',{textContent:'Sonuç yok.'})]))}))}
 $('ara').onkeydown=e=>{if(e.key==='Enter'){gizle();history.replaceState(null,'',location.pathname);view='k';load()}else if(e.key==='Escape')gizle()};
