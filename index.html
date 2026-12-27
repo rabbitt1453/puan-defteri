@@ -88,6 +88,10 @@ button,input,select,textarea,#linkler button{border-radius:99px}textarea{border-
 @media(max-width:520px){#alt{left:auto;right:8px}}
 .spoiler{filter:blur(6px);border:0;text-align:left;border-radius:8px;white-space:pre-wrap}.rev p{margin:6px 0}
 :root[data-theme=light]{--bg:#f6f2fa;--card:#fff;--ink:#1f1729;--acc:#d8432f;--star:#a86b00;color-scheme:light}:root[data-theme=light] header{background:#f6f2fae8}
+.ray{position:relative}.ray .serit{scrollbar-width:none}.ray .serit::-webkit-scrollbar{display:none}
+.kaydir{position:absolute;top:6px;bottom:12px;width:52px;z-index:2;border:0;border-radius:10px;padding:0;font-size:38px;color:#fff;background:#0007;backdrop-filter:blur(3px);opacity:.75;transition:opacity .2s}.kaydir:hover{opacity:1}.kaydir[hidden]{display:none}.kaydir.sol{left:0}.kaydir.sag{right:0}
+#yan{transition:transform .32s cubic-bezier(.22,1,.36,1)}#alt:not([hidden]){animation:kay .28s cubic-bezier(.22,1,.36,1)}@keyframes kay{from{opacity:0;transform:translateX(-28px)}}
+@media(prefers-reduced-motion:reduce){#yan{transition:none}#alt:not([hidden]){animation:none}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><b>Puan Defteri</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -265,7 +269,7 @@ const alt=el('div',{id:'alt',hidden:true});document.body.append(alt);
 const drawer=on=>{alt.hidden=true;$('yan').classList.toggle('acik',on);$('yan').inert=!on;$('perde').hidden=!on};
 $('ac').onclick=()=>drawer(true);$('perde').onclick=()=>drawer(false);document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)});
 function pick(c,g=''){cat=c;genre=g;view='k';$('ara').value='';history.replaceState(null,'',location.pathname);document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x.dataset.v==='k'));
-document.querySelectorAll('[data-c]').forEach(x=>x.ariaPressed=String(x.dataset.c===c&&x.dataset.g===String(g)));drawer(false);scrollTo(0,0);load()}
+$('ara').placeholder=({Film:'Filmlerde',Dizi:'Dizilerde',Şarkı:'Şarkılarda',Albüm:'Albümlerde',Kitap:'Kitaplarda',Oyun:'Oyunlarda',Mekân:'Mekânlarda',Diğer:'Diğerlerinde'}[c]||'')+(c?' ara':'Ara');gizle();document.querySelectorAll('[data-c]').forEach(x=>x.ariaPressed=String(x.dataset.c===c&&x.dataset.g===String(g)));drawer(false);scrollTo(0,0);load()}
 const item=(label,c,g='')=>{const b=el('button',{textContent:label,ariaPressed:String(!c),onclick:()=>pick(c,g)});b.dataset.c=c;b.dataset.g=g;return b};
 $('kat').append(...['','Film','Dizi','Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(c=>{if(!GENRES[c])return item(c||'Ana sayfa',c);
 const b=el('button',{textContent:c+'  ›',onclick:()=>{const ayni=!alt.hidden&&alt.dataset.c===c;alt.hidden=ayni;if(ayni)return;alt.dataset.c=c;
@@ -313,6 +317,11 @@ box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı
 yerlestir()}
 addEventListener('scroll',e=>{if(!e.target.closest?.('#pencere'))durdur()},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')durdur()});
 $('yan').append(el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
+function oklar(serit){if(serit.parentElement.classList.contains('ray'))return;const ray=el('div',{className:'ray'});serit.before(ray);
+const ok=(yon,t)=>el('button',{className:'kaydir '+(yon<0?'sol':'sag'),textContent:t,ariaLabel:yon<0?'Sola kaydır':'Sağa kaydır',hidden:true,onclick:()=>serit.scrollBy({left:yon*serit.clientWidth*.85,behavior:'smooth'})});
+const sol=ok(-1,'‹'),sag=ok(1,'›'),bak=()=>{sol.hidden=serit.scrollLeft<8;sag.hidden=serit.scrollLeft+serit.clientWidth>serit.scrollWidth-8};
+ray.append(sol,serit,sag);serit.addEventListener('scroll',bak);new ResizeObserver(bak).observe(serit);new MutationObserver(bak).observe(serit,{childList:true});requestAnimationFrame(bak)}
+new MutationObserver(()=>document.querySelectorAll('.serit').forEach(oklar)).observe(document.querySelector('main'),{childList:true,subtree:true});
 async function home(my){say('');$('liste').replaceChildren();
 if(user&&me)$('satir').append(el('p',{className:'hosgeldin',textContent:`Tekrar hoş geldin, ${me.name}.`}));
 hero(my);if(user)takipSirasi(my);recent(my);
@@ -328,7 +337,10 @@ const gizle=()=>{clearTimeout(timer);oneriNo++;oneri.hidden=true};
 async function oner(){const q=$('ara').value.trim(),no=++oneriNo;if(q.length<2)return oneri.hidden=true;
 oneri.hidden=false;oneri.style.top=$('ara').getBoundingClientRect().bottom+6+'px';oneri.replaceChildren(el('p',{textContent:'Aranıyor…'}));
 const e=encodeURIComponent(q),gruplar=[];let kalan=4;
-['/api/search?q=','/api/music?type=song&q=','/api/games?q=','/api/books?q='].forEach((u,n)=>fetch(u+e).then(r=>r.ok?r.json():[]).catch(()=>[]).then(l=>{if(no!==oneriNo)return;gruplar[n]=l.slice(0,n<2?4:2);kalan--;const hepsi=gruplar.flat();
+const al=u=>fetch(u+e).then(r=>r.ok?r.json():[]).catch(()=>[]);
+const KAYNAK={Film:'/api/search?q=',Dizi:'/api/search?q=',Şarkı:'/api/music?type=song&q=',Albüm:'/api/music?type=album&q=',Kitap:'/api/books?q=',Oyun:'/api/games?q='};
+const istek=!cat?['/api/search?q=','/api/music?type=song&q=','/api/games?q=','/api/books?q='].map(al):KAYNAK[cat]?[al(KAYNAK[cat]).then(l=>l.filter(x=>x.type===cat))]:[db.from('items').select('*').eq('type',cat).ilike('title',`%${q}%`).limit(8).then(r=>r.data||[])];
+kalan=istek.length;istek.forEach((p,n)=>p.then(l=>{if(no!==oneriNo)return;gruplar[n]=l.slice(0,cat?8:n<2?4:2);kalan--;const hepsi=gruplar.flat();
 oneri.replaceChildren(...hepsi.map(i=>el('button',{onclick:()=>{gizle();open(i)}},cover(i),el('span',{},el('b',{textContent:i.title}),el('small',{textContent:[i.type,i.creator,i.year].filter(Boolean).join(', ')})))),...(kalan?[el('p',{textContent:'Aranıyor…'})]:hepsi.length?[]:[el('p',{textContent:'Sonuç yok.'})]))}))}
 $('ara').onkeydown=e=>{if(e.key==='Enter'){gizle();history.replaceState(null,'',location.pathname);view='k';load()}else if(e.key==='Escape')gizle()};
 $('ara').oninput=()=>{clearTimeout(timer);oneriNo++;timer=setTimeout(oner,500)};
