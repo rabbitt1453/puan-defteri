@@ -228,6 +228,7 @@ function header(){const g=$('giris');$('menu').hidden=true;g.className=user?'hes
 if(user)$('menu').replaceChildren(el('b',{textContent:me?.name||user.email}),
 el('button',{textContent:'Profilim',onclick:()=>{$('menu').hidden=true;document.querySelector('[data-v=d]').click()}}),
 el('button',{textContent:'Profili düzenle',onclick:()=>{$('menu').hidden=true;edit()}}),
+el('button',{textContent:'Listeni taşı',onclick:()=>{$('menu').hidden=true;iceAktar()}}),
 el('button',{textContent:'Ayarlar',onclick:()=>{$('menu').hidden=true;ayarlar()}}),
 el('button',{textContent:'Çıkış yap',onclick:()=>db.auth.signOut()}))}
 const shrink=async file=>{const b=await createImageBitmap(file),n=Math.min(b.width,b.height),c=el('canvas',{width:256,height:256});c.getContext('2d').drawImage(b,(b.width-n)/2,(b.height-n)/2,n,n,0,0,256,256);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))};
@@ -253,7 +254,7 @@ const who=(await db.from('profiles').select('*').in('user_id',[...rows,...yanit]
 const m=rows.find(r=>r.user_id===user?.id)||{};
 const rating=yildiz(+m.rating||0);
 const body=el('textarea',{value:m.body||'',maxLength:1500,placeholder:'Ne düşündün?'}),etk=el('input',{value:(m.tags||[]).map(t=>'#'+t).join(' '),placeholder:'#etiket (en fazla 5)'}),spo=el('input',{type:'checkbox',checked:!!m.spoiler}),msg=el('span',{role:'status'});
-const kaydetItem=async()=>{const{score,votes,alts,backdrop,overview,kuyruk,...item}=i;check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}))};
+const kaydetItem=async()=>{const{score,votes,alts,backdrop,overview,kuyruk,original,...item}=i;check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}))};
 const dene=is=>async()=>{if(!user)return login(false);try{await is();load()}catch(e){msg.textContent='Olmadı: '+e.message}};
 const kaydet=dene(async()=>{await kaydetItem();check(await db.from('reviews').upsert({user_id:user.id,item_id:i.id,author:me?.name||'İsimsiz',rating:+rating.value,body:body.value.trim(),spoiler:spo.checked,tags:etiketAyir(etk.value+' '+body.value),updated_at:new Date().toISOString()}))});
 const sira=dene(async()=>{if(kuyrukta)check(await db.from('backlog').delete().eq('user_id',user.id).eq('item_id',i.id));else{await kaydetItem();check(await db.from('backlog').insert({user_id:user.id,item_id:i.id}))}});
@@ -292,6 +293,37 @@ document.body.append(g);git(0);g.showModal()}
 function yildiz(ilk){const r=el('input',{type:'range',min:0,max:5,step:.5,ariaLabel:'Puanın (yıldız)'}),dolu=el('i',{textContent:'★★★★★'}),yazi=el('b');
 const ciz=()=>{dolu.style.width=r.value*20+'%';yazi.textContent=+r.value?(+r.value).toLocaleString('tr'):'Puansız'};r.value=ilk;r.oninput=ciz;ciz();
 const k=el('div',{className:'yildiz'},el('span',{},'★★★★★',dolu,r),yazi);Object.defineProperty(k,'value',{get:()=>r.value});return k}
+function csv(t,ayrac){const out=[[]];let h='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){h+='"';i++}else q=false}else h+=c}else if(c==='"'&&!h)q=true;else if(c===ayrac){out.at(-1).push(h);h=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;out.at(-1).push(h);h='';out.push([])}else h+=c}out.at(-1).push(h);
+const [bas,...rows]=out.filter(r=>r.some(Boolean));return(rows||[]).map(r=>Object.fromEntries((bas||[]).map((k,i)=>[k.trim().toLowerCase(),(r[i]||'').trim()])))}
+const yarim=n=>Math.max(0,Math.min(5,Math.round((+n||0)*2)/2));
+function coz(t,varsayilan){t=t.replace(/^\uFEFF/,'').trim();const s=(title,creator)=>({type:'Şarkı',title,creator:creator||'',rating:0});
+if(/^[{[]/.test(t)){const j=JSON.parse(t);return[...(j.playlists||[]).flatMap(p=>p.items||[]).filter(x=>x.track).map(x=>s(x.track.trackName,x.track.artistName)),...(j.tracks||[]).map(x=>s(x.track,x.artist))]}
+if(t.startsWith('<')){const x=new DOMParser().parseFromString(t,'text/xml');return[...x.querySelectorAll('dict > dict > dict')].map(d=>{const v=k=>[...d.children].find(e=>e.tagName==='key'&&e.textContent===k)?.nextElementSibling.textContent;return s(v('Name'),v('Artist'))})}
+const ilk=t.split(/\r?\n/)[0].toLowerCase(),rows=()=>csv(t,ilk.includes('\t')?'\t':',');
+if(ilk.includes('letterboxd uri'))return rows().map(r=>({type:'Film',title:r.name,year:r.year,rating:yarim(r.rating)}));
+if(ilk.includes('const')&&ilk.includes('title type'))return rows().filter(r=>!/episode/i.test(r['title type'])).map(r=>({type:/series/i.test(r['title type'])?'Dizi':'Film',title:r['original title']||r.title,year:r.year,rating:yarim(r['your rating']/2)}));
+if(ilk.includes('my rating'))return rows().map(r=>({type:'Kitap',title:r.title,creator:r.author,rating:yarim(r['my rating'])}));
+if(/track ?name/.test(ilk))return rows().map(r=>s(r['track name'],(r['artist name(s)']||r['artist name']||'').split(/[,;]/)[0]));
+if(/(^|\t)name\t/.test(ilk)&&ilk.includes('artist'))return rows().map(r=>s(r.name,r.artist));
+return t.split(/\r?\n/).filter(Boolean).map(l=>{if(varsayilan!=='Şarkı')return{type:varsayilan,title:l.replace(/\(\d{4}\)/,'').trim(),year:l.match(/\((\d{4})\)/)?.[1],rating:0};const[a,...b]=l.split(' - ');return b.length?s(b.join(' - '),a):s(a)})}
+async function bul(x){const sade=v=>String(v||'').toLocaleLowerCase('tr').replace(/\(.*?\)|\[.*?\]| - .*$/g,'').replace(/[^\p{L}\p{N}]/gu,'');
+const q=encodeURIComponent((x.type==='Şarkı'||x.type==='Kitap'?`${x.creator||''} ${x.title}`:x.title).trim());
+const url=x.type==='Şarkı'?'/api/music?tek=1&q=':x.type==='Kitap'?'/api/books?q=':'/api/search?q=';
+const r=await fetch(url+q);if(!r.ok)throw new Error('servis');const l=(await r.json()).filter(i=>i.type===x.type&&[i.title,i.original].some(a=>a&&sade(a)===sade(x.title)));
+return l.find(i=>x.year&&i.year===String(x.year))||(x.type==='Film'||x.type==='Dizi'?l.find(i=>!x.year||Math.abs(i.year-x.year)<=1):l[0])}
+function iceAktar(){if(!user)return login(false);let liste=[],dur=false;
+const tur=el('select',{ariaLabel:'Düz liste türü'},...['Film','Dizi','Şarkı','Kitap'].map(t=>el('option',{textContent:t}))),dosya=el('input',{type:'file',accept:'.csv,.json,.txt,.xml'}),yazi=el('textarea',{placeholder:'…ya da buraya yapıştır. Her satıra bir tane (şarkıda: Sanatçı - Şarkı)'}),puansiz=el('select',{ariaLabel:'Puansız olanlar'},el('option',{value:'sira',textContent:'Puansızları kuyruğuma ekle'}),el('option',{value:'atla',textContent:'Puansızları atla'})),durum=el('p',{role:'status'}),kalan=el('div');
+const oku=async()=>{try{let t=yazi.value;const f=dosya.files[0];if(f){const b=new Uint8Array(await f.arrayBuffer());t=new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':'utf-8').decode(b)}liste=t?coz(t,tur.value).filter(x=>x.title).slice(0,300):[];durum.textContent=liste.length?`${liste.length} kayıt bulundu (bir seferde en fazla 300).`:'Kayıt bulunamadı.'}catch(e){liste=[];durum.textContent='Dosya okunamadı.'}};
+dosya.onchange=yazi.oninput=tur.onchange=oku;
+const basla=el('button',{className:'main',textContent:'İçe aktar',onclick:async()=>{await oku();if(!liste.length)return;basla.disabled=true;dur=false;let ok=0,hata=0;const yok=[];
+for(const[n,x]of liste.entries()){if(dur||!dlg.open)break;durum.textContent=`${n+1} / ${liste.length}: ${x.title}`;
+if(!x.rating&&puansiz.value==='atla')continue;
+try{const i=await bul(x);if(!i)yok.push(x.title);else{const{alts,score,votes,original,...item}=i;check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}));
+check(x.rating?await db.from('reviews').upsert({user_id:user.id,item_id:i.id,author:me?.name||'İsimsiz',rating:x.rating},{onConflict:'user_id,item_id',ignoreDuplicates:true}):await db.from('backlog').upsert({user_id:user.id,item_id:i.id},{onConflict:'user_id,item_id',ignoreDuplicates:true}));ok++}}
+catch(e){hata++;yok.push(x.title)}
+await new Promise(r=>setTimeout(r,x.type==='Şarkı'?3500:300))}
+basla.disabled=false;durum.textContent=`Bitti: ${ok} eklendi, ${yok.length} eklenemedi${hata?` (${hata} hata)`:''}.`;kalan.replaceChildren(...(yok.length?[el('p',{textContent:'Eklenemeyenler: '+yok.join(', ')})]:[]))}});
+dlg.replaceChildren(el('button',{textContent:'Kapat',onclick:()=>{dur=true;dlg.close();load()}}),el('h2',{textContent:'Listeni taşı'}),el('p',{textContent:'Letterboxd (ratings.csv), IMDb (CSV), Goodreads (CSV), Spotify (JSON veya CSV), Apple Music (TXT veya XML). Şarkılar yavaş eklenir; bitene kadar pencereyi kapatma.'}),el('div',{className:'form'},dosya,yazi,el('label',{},'Yapıştırılan listenin türü ',tur),puansiz,basla),durum,kalan);if(!dlg.open)dlg.showModal()}
 const bellek=new Map();
 function open(i){bellek.set(i.id,i);durdur();dlg.close();const h='#i='+encodeURIComponent(i.id);if(location.hash===h)load();else location.hash=h}
 function istatistik(rows){const p=rows.filter(r=>r.rating>0),say10=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...say10);
@@ -390,7 +422,7 @@ else{const img=d.image&&el('img',{src:d.image,alt:''});if(img)img.onload=yerlest
 box.replaceChildren(...[img,...bas,el('p',{textContent:d.hata?'Bilgi alınamadı.':(d.text||'Konu bilgisi yok.').slice(0,420)}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1]))].filter(Boolean))}
 yerlestir()}
 addEventListener('scroll',e=>{if(!e.target.closest?.('#pencere'))durdur()},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')durdur()});
-$('yan').append(el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
+$('yan').append(el('button',{textContent:'⇪ Listeni taşı',onclick:()=>{drawer(false);iceAktar()}}),el('p',{},el('a',{href:'/gizlilik.html',textContent:'Gizlilik'})));
 function oklar(serit){if(serit.parentElement.classList.contains('ray'))return;const ray=el('div',{className:'ray'});serit.before(ray);
 const ok=(yon,t)=>el('button',{className:'kaydir '+(yon<0?'sol':'sag'),textContent:t,ariaLabel:yon<0?'Sola kaydır':'Sağa kaydır',hidden:true,onclick:()=>kaydir(serit,yon)});
 const sol=ok(-1,'‹'),sag=ok(1,'›'),bak=()=>{sol.hidden=serit.scrollLeft<=1;sag.hidden=serit.scrollLeft+serit.clientWidth>=serit.scrollWidth-2};
