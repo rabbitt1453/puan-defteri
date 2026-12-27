@@ -2,8 +2,7 @@
 <meta name="description" content="Film, dizi, şarkı, albüm, kitap ve oyunları puanla, incele, listene ekle. Arkadaşlarını takip et, ortak zevkinizi keşfet."><link rel="canonical" href="https://rabbithole-tr.vercel.app/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Rabbithole"><meta property="og:title" content="Rabbithole: film, dizi, müzik, kitap ve oyun puanla"><meta property="og:description" content="Film, dizi, şarkı, albüm, kitap ve oyunları puanla, incele, listene ekle. Arkadaşlarını takip et, ortak zevkinizi keşfet."><meta property="og:url" content="https://rabbithole-tr.vercel.app/"><meta property="og:image" content="https://rabbithole-tr.vercel.app/paylas.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Rabbithole","alternateName":["rabbithole puan","rabbithole tr"],"url":"https://rabbithole-tr.vercel.app/"}</script><link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef0f7;--card:#fff;--ink:#191733;--acc:#3b35d6;--star:#c77700;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#15142a;--card:#201e3b;--ink:#eeedfb;--acc:#9d98ff;--star:#ffb93d}}
@@ -131,15 +130,27 @@ input,select,textarea{font-size:16px}
 html:root{--bg:#f4eee2;--card:#fffaf0;--ink:#241a33;--acc:#d9432f;--star:#a96f00;color-scheme:light}
 html:root[data-theme=dark]{--bg:#1a1423;--card:#2a2038;--ink:#f3edf7;--acc:#ff6b5e;--star:#ffc94a;color-scheme:dark}
 html header{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:2px solid var(--ink)}
-html h1,html h2,html h3,html header b,html .hosgeldin,html .kunye h1{font-family:'Playfair Display',Georgia,serif;letter-spacing:0}
+html h1,html h2,html h3,html header b,html .hosgeldin,html .kunye h1{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:0}
 .bas{border-top:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding-top:14px}.bas h2{font-size:27px}
 html .tile .cov{border-radius:10px;border:1.5px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}html .tile:hover .cov{outline:0;transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--acc)}
-html .serit{padding:6px 10px 14px 2px}.tile>div:not(.cov){font-family:'Playfair Display',Georgia,serif;font-size:16px;margin-top:12px}
+html .serit{padding:6px 10px 14px 2px}.tile>div:not(.cov){font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:16px;margin-top:12px}
 html button,html input,html select,html textarea{border-color:color-mix(in srgb,var(--ink) 35%,transparent)}
 html .rev,html .defter .tile,html .sirada button{border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}html .rev{margin-bottom:14px}
 html .defter .tile .cov{box-shadow:none}html .sahne{border-radius:14px;border:1.5px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
 html #oneri,html #alt,html .pencere,html #menu,html dialog,html #yan{border:1.5px solid var(--ink)}
 html nav{border-top:2px solid var(--ink)}html nav button{border-color:transparent}
+/* Tek font ve modern kontroller */
+html body,html button,html input,html select,html textarea,html .tile>div:not(.cov){font-family:'Bricolage Grotesque',system-ui,sans-serif}
+html h1,html h2,html h3{font-weight:800;letter-spacing:-.02em}
+html #linkler button,html nav button{font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
+html .sirada h3{font-size:22px;color:var(--ink)}html .sirada b{font-size:16px;font-weight:600}
+.karsilama{margin:14px 0 26px}.karsilama h1{font-size:clamp(28px,4vw,46px);line-height:1.1;margin:0 0 14px}.karsilama em{font-style:normal;color:var(--acc)}.karsilama div{display:flex;flex-wrap:wrap;gap:10px}.karsilama button:hover{background:var(--ink);color:var(--bg)}
+.yildiz{display:flex;align-items:center;gap:14px}.yildiz span{position:relative;font-size:40px;line-height:1.1;letter-spacing:4px;color:color-mix(in srgb,var(--ink) 22%,transparent);white-space:nowrap;border-radius:8px}
+.yildiz i{position:absolute;left:0;top:0;overflow:hidden;font-style:normal;color:var(--star);pointer-events:none}.yildiz span input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.yildiz span input::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:40px}.yildiz span:focus-within{outline:2px solid var(--acc)}.yildiz b{font-size:20px}
+html input[type=checkbox]{appearance:none;width:44px;height:26px;padding:0;margin-right:10px;vertical-align:middle;border-radius:99px;background:color-mix(in srgb,var(--ink) 25%,transparent);border:0;position:relative;cursor:pointer;transition:background .2s}
+html input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+html input[type=checkbox]:checked{background:var(--acc)}html input[type=checkbox]:checked::after{transform:translateX(18px)}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -235,7 +246,7 @@ likes=check(await db.from('review_likes').select('*').eq('item_id',i.id));yanit=
 if(user)kuyrukta=!!check(await db.from('backlog').select('item_id').eq('user_id',user.id).eq('item_id',i.id)).length}catch(e){return say('Yorumlar açılamadı: '+e.message)}
 const who=(await db.from('profiles').select('*').in('user_id',[...rows,...yanit].map(r=>r.user_id))).data||[],kim=id=>who.find(w=>w.user_id===id);
 const m=rows.find(r=>r.user_id===user?.id)||{};
-const rating=el('select',{ariaLabel:'Puan'},...Array.from({length:11},(_,n)=>el('option',{value:n/2,textContent:n?n/2+' ★':'Puansız'})));rating.value=+m.rating||0;
+const rating=yildiz(+m.rating||0);
 const body=el('textarea',{value:m.body||'',maxLength:1500,placeholder:'Ne düşündün?'}),etk=el('input',{value:(m.tags||[]).map(t=>'#'+t).join(' '),placeholder:'#etiket (en fazla 5)'}),spo=el('input',{type:'checkbox',checked:!!m.spoiler}),msg=el('span',{role:'status'});
 const kaydetItem=async()=>{const{score,votes,alts,backdrop,overview,kuyruk,...item}=i;check(await db.from('items').upsert(item,{onConflict:'id',ignoreDuplicates:true}))};
 const dene=is=>async()=>{if(!user)return login(false);try{await is();load()}catch(e){msg.textContent='Olmadı: '+e.message}};
@@ -273,6 +284,9 @@ const git=d=>{n=(n+d+list.length)%list.length;img.src=list[n];sayac.textContent=
 g.append(img,el('div',{className:'row'},el('button',{textContent:'‹ Önceki',onclick:()=>git(-1)}),sayac,el('button',{textContent:'Sonraki ›',onclick:()=>git(1)}),el('button',{textContent:'Kapat',onclick:()=>g.close()})));
 g.onkeydown=e=>{if(e.key==='ArrowLeft')git(-1);if(e.key==='ArrowRight')git(1)};g.onclick=e=>{if(e.target===g)g.close()};g.onclose=()=>setTimeout(()=>g.remove(),300);
 document.body.append(g);git(0);g.showModal()}
+function yildiz(ilk){const r=el('input',{type:'range',min:0,max:5,step:.5,ariaLabel:'Puanın (yıldız)'}),dolu=el('i',{textContent:'★★★★★'}),yazi=el('b');
+const ciz=()=>{dolu.style.width=r.value*20+'%';yazi.textContent=+r.value?(+r.value).toLocaleString('tr'):'Puansız'};r.value=ilk;r.oninput=ciz;ciz();
+const k=el('div',{className:'yildiz'},el('span',{},'★★★★★',dolu,r),yazi);Object.defineProperty(k,'value',{get:()=>r.value});return k}
 const bellek=new Map();
 function open(i){bellek.set(i.id,i);durdur();dlg.close();const h='#i='+encodeURIComponent(i.id);if(location.hash===h)load();else location.hash=h}
 function istatistik(rows){const p=rows.filter(r=>r.rating>0),say10=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...say10);
@@ -379,7 +393,8 @@ serit.style.scrollSnapType='none';const adim=t=>{const x=Math.min(1,Math.max(0,(
 function giris(node,from){node?.animate([{opacity:0,transform:from},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'})}
 const goster0=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){goster0.call(this);giris(this,'translateY(32px) scale(.96)')};
 async function home(my){say('');$('liste').replaceChildren();
-if(user&&me)$('satir').append(el('p',{className:'hosgeldin',textContent:`Tekrar hoş geldin, ${me.name}.`}));
+if(user&&me)$('satir').append(el('section',{className:'karsilama'},el('h1',{},'Bugün hangi deliğe dalıyoruz, ',el('em',{textContent:me.name}),'?'),
+el('div',{},...[['Film','🎬'],['Dizi','📺'],['Şarkı','🎧'],['Kitap','📚'],['Oyun','🎮']].map(([c,i])=>el('button',{textContent:i+' '+c,onclick:()=>pick(c)})))));
 hero(my);if(user)takipSirasi(my);recent(my);
 const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
 source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
