@@ -23,12 +23,9 @@ module.exports = async (req, res) => {
       out = d.results.map(x => item(`tmdb-${k}-${x.id}`, k === 'movie' ? 'Film' : 'Dizi', x.title || x.name, '',
         x.release_date || x.first_air_date, x.poster_path ? `https://image.tmdb.org/t/p/w342${x.poster_path}` : null));
     } else if (k === 'song' || k === 'album') {
-      const kind = k === 'song' ? 'recordings' : 'release-groups';
-      const d = await get(`https://api.listenbrainz.org/1/stats/sitewide/${kind}?range=month&count=24`);
-      const rows = d.payload.recordings || d.payload.release_groups || [];
-      out = rows.filter(x => k === 'song' ? x.recording_mbid : x.release_group_mbid).map(x => k === 'song'
-        ? item(`mb-song-${x.recording_mbid}`, 'Şarkı', x.track_name || x.recording_name, x.artist_name, '', caa(x.caa_release_mbid))
-        : item(`mb-album-${x.release_group_mbid}`, 'Albüm', x.release_group_name, x.artist_name, '', caa(x.caa_release_mbid)));
+      const d = await get(`https://rss.applemarketingtools.com/api/v2/tr/music/most-played/24/${k}s.json`);
+      out = d.feed.results.map(x => item(`am-${k}-${x.id}`, k === 'song' ? 'Şarkı' : 'Albüm', x.name, x.artistName, x.releaseDate,
+        x.artworkUrl100?.replace('100x100', '600x600') || null));
     } else if (k === 'book') {
       const d = await get('https://openlibrary.org/trending/weekly.json?limit=24');
       out = d.works.map(x => item(`ol-${x.key.replace('/works/', '')}`, 'Kitap', x.title, (x.author_name || []).join(', '),
