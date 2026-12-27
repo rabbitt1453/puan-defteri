@@ -83,6 +83,26 @@ async function search(q, kind) {
   }
 }
 
+// ---- Apple şarkı aramasının atladıklarını tamamla ----
+async function songs(q) {
+  const found = await search(q, 'song').catch(() => []);
+  const low = x => String(x).toLocaleLowerCase('en');
+  const words = q.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  // 1) Daha önce kaydedilmiş şarkılar (ör. açılmış albümlerin parçaları)
+  const w = encodeURIComponent([...words].sort((a, b) => b.length - a.length)[0] || '');
+  const own = !w ? [] : (await read(`apple_music?kind=eq.song&removed=eq.false&or=(title.ilike.*${w}*,album.ilike.*${w}*)&limit=200`))
+    .filter(r => words.every(x => low(`${r.artist} ${r.title} ${r.album}`).includes(x))).slice(0, 25);
+  // 2) Arama bir albüm adıysa parçaları
+  let parca = [];
+  if (!found.some(r => low(r.title) === q)) {
+    const albums = await search(q, 'album').catch(() => []);
+    const a = albums.find(x => low(x.title) === q || (words.includes(low(x.title)) && words.every(y => low(`${x.artist} ${x.title}`).includes(y))));
+    if (a) parca = await tracks(a).catch(() => []);
+  }
+  const all = [...new Map([...parca, ...own, ...found].map(r => [r.apple_id, r])).values()];
+  return all.slice(0, 40);
+}
+
 // ---- tek kayıt: oku, gerekirse yenile ----
 async function record(id, kind, force) {
   const row = await find(id, kind);
@@ -132,7 +152,7 @@ module.exports = async (req, res) => {
     }
     const q = String(req.query.q || '').slice(0, 80).toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
     if (!q) return res.json([]);
-    const rows = await search(q, req.query.type === 'album' ? 'album' : 'song');
+    const rows = req.query.type === 'album' ? await search(q, 'album') : await songs(q);
     res.setHeader('Cache-Control', 's-maxage=3600');
     res.json(rows.map(toItem));
   } catch (e) {
