@@ -201,6 +201,13 @@ html #yan #kat button[aria-pressed=true]{background:var(--acc);color:#fff}#yan b
 html .bas button.tumu{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border:1.5px solid var(--ink);border-radius:99px;background:var(--card);box-shadow:3px 3px 0 var(--ink);font-size:14px;font-weight:700;text-transform:none;letter-spacing:0;transition:transform .18s,box-shadow .18s}
 .tumu i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-style:normal;transition:transform .2s}
 html .bas button.tumu:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--acc)}.tumu:hover i{transform:translateX(4px)}
+.sarki{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,420px);gap:32px;align-items:start}.sarki aside{display:grid;gap:18px;margin-top:16px}
+.kart{border:1.5px solid var(--ink);border-radius:16px;padding:16px;background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:4px 4px 0 var(--ink)}.kart h3{margin:0 0 8px}
+.kart dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.kart dt{opacity:.6}.kart dd{margin:0;font-weight:600;text-align:right}
+.dis{display:flex;gap:10px;flex-wrap:wrap}.dis a{padding:8px 16px;border:1.5px solid var(--ink);border-radius:99px;text-decoration:none;color:var(--ink);font-weight:700}.dis a:hover{background:var(--acc);color:#fff}
+html button.parca{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:12px;background:none;padding:6px}html button.parca:hover{background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.parca .cov{width:44px;flex:none;padding:0;font-size:0;border-radius:8px}html .parca .cov{box-shadow:none}.parca i{width:24px;text-align:center;font-style:normal;color:var(--acc)}.parca span{min-width:0}.parca small{display:block;opacity:.65}
+@media(max-width:900px){.sarki{grid-template-columns:1fr}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -386,6 +393,13 @@ catch(e){hata++;yok.push(x.title)}
 await new Promise(r=>setTimeout(r,x.type==='Şarkı'?3500:300))}
 basla.disabled=false;cubuk.value=liste.length;durum.classList.remove('zipla');durum.textContent=`Bitti: ${ok} eklendi, ${yok.length} eklenemedi${hata?` (${hata} hata)`:''}.`;kalan.replaceChildren(...(yok.length?[el('p',{textContent:'Eklenemeyenler: '+yok.join(', ')})]:[]))}});
 dlg.replaceChildren(el('button',{textContent:'Kapat',onclick:()=>{dur=true;dlg.close();load()}}),el('h2',{textContent:'Listeni taşı'}),el('p',{textContent:'Letterboxd (ratings.csv), IMDb (CSV), Goodreads (CSV), Spotify (JSON veya CSV), Apple Music (TXT veya XML). Şarkılar yavaş eklenir; bitene kadar pencereyi kapatma.'}),el('div',{className:'form'},dosya,yazi,el('label',{},'Yapıştırılan listenin türü ',tur),puansiz,basla),cubuk,durum,kalan);if(!dlg.open)dlg.showModal()}
+function yanSutun(sag,i,x){const kart=(baslik,...ic)=>el('section',{className:'kart'},el('h3',{textContent:baslik}),...ic);
+const ara=encodeURIComponent(`${i.creator} ${i.title}`),disari=(t,u)=>el('a',{href:u+ara,target:'_blank',rel:'noopener',textContent:t+' ↗'});
+const satir=(t,n)=>el('button',{className:'parca',onclick:()=>open(t)},n?el('i',{textContent:n}):cover(t),el('span',{},el('b',{textContent:t.title}),el('small',{textContent:t.creator})));
+sag.replaceChildren(...[x?.facts?.length&&kart('Parça bilgileri',el('dl',{},...x.facts.flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{textContent:v})]))),
+kart('Şarkı sözleri',el('p',{textContent:'Sözleri lisanslı kaynağında oku:'}),el('div',{className:'dis'},disari('Genius','https://genius.com/search?q='),disari('Musixmatch','https://www.musixmatch.com/search?query='))),
+x?.album?.length&&kart('Bu albümde',...x.album.slice(0,12).map((t,n)=>satir(t,'♪'))),
+x?.artist?.length&&kart('Sanatçıdan daha fazla',...x.artist.map(t=>satir(t)))].filter(Boolean))}
 const bellek=new Map();
 function open(i){bellek.set(i.id,i);durdur();dlg.close();const h='#i='+encodeURIComponent(i.id);if(location.hash===h)load();else location.hash=h}
 function istatistik(rows){const p=rows.filter(r=>r.rating>0),say10=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...say10);
@@ -394,12 +408,13 @@ async function sayfa(my){say('Yükleniyor…');const id=iid;
 let i=bellek.get(id)||(await db.from('items').select('*').eq('id',id).maybeSingle()).data;
 const bilgi=el('div'),ek=el('div'),alt=el('div');
 const ciz=d=>{const msg=el('span',{role:'status'});bilgi.replaceChildren(el('div',{className:'kunye'},cover(i),el('div',{},el('h1',{textContent:i.title}),el('p',{},[i.type,i.creator,i.year].filter(Boolean).join(', ')),el('p',{textContent:d.text||''}),...(d.rows||[]).filter(r=>r[1]).map(r=>el('p',{},el('b',{textContent:r[0]+': '}),r[1])),el('button',{textContent:'Bağlantıyı kopyala',onclick:()=>navigator.clipboard.writeText(location.href).then(()=>msg.textContent=' Kopyalandı')}),msg)))};
-const ekran=()=>{$('sayfa').replaceChildren(bilgi,ek,alt);say('')};
+const sarkiMi=/^(am|mb)-song-/.test(id),sag=el('aside');
+const ekran=()=>{$('sayfa').replaceChildren(...(sarkiMi?[el('div',{className:'sarki'},el('div',{},bilgi,ek,alt),sag)]:[bilgi,ek,alt]));say('')};
 if(i){ciz({});ekran();yorumlar(i,alt)}
-let d={};if(/^(tmdb|ol|mb|am|steam)-/.test(id)){ek.textContent='Ayrıntılar yükleniyor…';try{const r=await fetch(det(id,i));if(!r.ok)throw 0;d=await r.json()}catch(e){d={hata:true}}}
+let d={};if(/^(tmdb|ol|mb|am|steam)-/.test(id)){ek.textContent='Ayrıntılar yükleniyor…';try{const r=await fetch(det(id,i)+(id.startsWith('am-song-')?'&tam=1':''));if(!r.ok)throw 0;d=await r.json()}catch(e){d={hata:true}}}
 if(my!==seq)return;
 if(!i){if(!d.base)return say('Bu sayfa bulunamadı.');i={id,...d.base};bellek.set(id,i);ekran();yorumlar(i,alt)}
-ciz(d);ek.replaceChildren();
+ciz(d);ek.replaceChildren();if(sarkiMi)yanSutun(sag,i,d.extra);
 const zemin=d.image||i.poster;if(zemin)$('sayfa').prepend(el('img',{className:'zemin'+(d.image?'':' bulanik'),src:zemin,alt:''}));
 if(d.shots?.length){const buyuk=d.shots.map(u=>u.replace('/w500/','/w1280/').replace('.600x338','.1920x1080'));
 ek.prepend(el('h2',{textContent:'Görseller'}),el('div',{className:'serit sahneler'},...d.shots.map((u,n)=>el('button',{ariaLabel:'Görseli büyüt',onclick:()=>galeri(buyuk,n)},el('img',{src:u,alt:'',loading:'lazy'})))))}
