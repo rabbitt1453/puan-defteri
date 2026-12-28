@@ -208,6 +208,16 @@ html .bas button.tumu:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 
 html button.parca{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:12px;background:none;padding:6px}html button.parca:hover{background:color-mix(in srgb,var(--acc) 15%,transparent)}
 .parca .cov{width:44px;flex:none;padding:0;font-size:0;border-radius:8px}html .parca .cov{box-shadow:none}.parca i{width:24px;text-align:center;font-style:normal;color:var(--acc)}.parca span{min-width:0}.parca small{display:block;opacity:.65}
 @media(max-width:900px){.sarki{grid-template-columns:1fr}}
+/* Açık temada arka plan: üstte canlı renk, aşağı doğru kâğıda karışır */
+html:not([data-theme=dark]) .zemin{height:85vh;opacity:.55;filter:blur(38px) saturate(2);-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent)}
+html:not([data-theme=dark]) .zemin:not(.bulanik){filter:saturate(1.3) blur(3px);opacity:.34}
+/* Oynatıcı */
+.oynatici{display:flex;align-items:center;gap:12px;max-width:520px;padding:10px 18px 10px 10px;border:1.5px solid var(--ink);border-radius:99px;background:var(--card);box-shadow:4px 4px 0 var(--ink)}
+html button.cal{flex:none;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;font-size:16px}
+.dalga{display:flex;align-items:center;gap:3px;height:22px}.dalga i{width:3px;height:6px;border-radius:3px;background:var(--acc)}.caliyor .dalga i{animation:dalga .8s ease-in-out infinite alternate}.dalga i:nth-child(2){animation-delay:.25s!important}.dalga i:nth-child(3){animation-delay:.5s!important}.dalga i:nth-child(4){animation-delay:.1s!important}@keyframes dalga{to{height:22px}}
+html .oynatici input[type=range]{appearance:none;flex:1;min-width:40px;height:6px;padding:0;border:0;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--d),color-mix(in srgb,var(--ink) 18%,transparent) var(--d))}
+.oynatici input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ink)}html .oynatici input.ses{flex:0 0 70px}.oynatici span{font-variant-numeric:tabular-nums;font-size:13px}
+@media(max-width:520px){.dalga,.oynatici input.ses,.oynatici input.ses+*{display:none}}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -400,6 +410,15 @@ sag.replaceChildren(...[x?.facts?.length&&kart('Parça bilgileri',el('dl',{},...
 kart('Şarkı sözleri',el('p',{textContent:'Sözleri lisanslı kaynağında oku:'}),el('div',{className:'dis'},disari('Genius','https://genius.com/search?q='),disari('Musixmatch','https://www.musixmatch.com/search?query='))),
 x?.album?.length&&kart('Bu albümde',...x.album.slice(0,12).map((t,n)=>satir(t,'♪'))),
 x?.artist?.length&&kart('Sanatçıdan daha fazla',...x.artist.map(t=>satir(t)))].filter(Boolean))}
+// Sitenin kendi oynatıcısı
+function oynatici(src,i){const a=el('audio',{src,autoplay:true,preload:'auto'});a.muted=false;a.volume=+(localStorage.ses||1)||1;
+const dugme=el('button',{className:'cal',textContent:'▶',ariaLabel:'Oynat',onclick:()=>a.paused?a.play().catch(()=>{}):a.pause()});
+const ilerle=el('input',{type:'range',min:0,max:100,value:0,ariaLabel:'Konum'}),zaman=el('span',{textContent:'0:00'}),ses=el('input',{type:'range',min:0,max:1,step:.05,value:a.volume,ariaLabel:'Ses düzeyi',className:'ses'});
+const dolgu=r=>r.style.setProperty('--d',(r.value-r.min)/(r.max-r.min)*100+'%');dolgu(ilerle);dolgu(ses);
+const hal=()=>{dugme.textContent=a.paused?'▶':'❚❚';dugme.ariaLabel=a.paused?'Oynat':'Duraklat';kutu.classList.toggle('caliyor',!a.paused)};
+a.onplay=a.onpause=a.onended=hal;a.ontimeupdate=()=>{ilerle.value=a.currentTime/(a.duration||30)*100;dolgu(ilerle);zaman.textContent='0:'+String(Math.floor(a.currentTime)).padStart(2,'0')};
+a.onerror=()=>tazele(i.id,a,i);ilerle.oninput=()=>{a.currentTime=ilerle.value/100*(a.duration||30);dolgu(ilerle)};ses.oninput=()=>{a.volume=+ses.value;localStorage.ses=ses.value;dolgu(ses)};
+const kutu=el('div',{className:'oynatici'},a,dugme,el('div',{className:'dalga','aria-hidden':'true'},el('i'),el('i'),el('i'),el('i')),ilerle,zaman,el('span',{textContent:'🔊'}),ses);return kutu}
 const bellek=new Map();
 function open(i){bellek.set(i.id,i);durdur();dlg.close();const h='#i='+encodeURIComponent(i.id);if(location.hash===h)load();else location.hash=h}
 function istatistik(rows){const p=rows.filter(r=>r.rating>0),say10=Array.from({length:10},(_,n)=>p.filter(r=>+r.rating===(n+1)/2).length),max=Math.max(1,...say10);
@@ -420,7 +439,7 @@ if(d.shots?.length){const buyuk=d.shots.map(u=>u.replace('/w500/','/w1280/').rep
 ek.prepend(el('h2',{textContent:'Görseller'}),el('div',{className:'serit sahneler'},...d.shots.map((u,n)=>el('button',{ariaLabel:'Görseli büyüt',onclick:()=>galeri(buyuk,n)},el('img',{src:u,alt:'',loading:'lazy'})))))}
 const video=k=>el('iframe',{className:'video',src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(k),allow:'encrypted-media; fullscreen',title:'Video'});
 if(d.trailer||d.video)ek.append(el('h2',{textContent:d.trailer?'Fragman':'Dinle'}),video(d.trailer||d.video));
-if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),el('audio',{controls:true,autoplay:true,src:d.preview,onerror:e=>tazele(i.id,e.target,i)}),...(d.link?[el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}))]:[]));
+if(d.preview)ek.append(el('h2',{textContent:'Önizleme'}),oynatici(d.preview,i),...(d.link?[el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener',textContent:'Apple Music’te dinle'}))]:[]));
 if(/^(am|mb)-song-/.test(i.id)&&!d.preview&&!d.video&&!d.hata)ek.append(el('p',{textContent:'Bu şarkının önizlemesi bulunamadı.'}));
 if(/^(am|mb)-album-/.test(i.id)&&!d.tracks?.length&&!d.hata)ek.append(el('p',{textContent:'Bu albümün şarkı listesi alınamadı.'}));
 if(i.type==='Şarkı')ek.append(el('p',{},...[['Spotify’da ara','https://open.spotify.com/search/'],['YouTube’da ara','https://www.youtube.com/results?search_query=']].flatMap(([t,u])=>[el('a',{href:u+encodeURIComponent(i.creator+' '+i.title),target:'_blank',rel:'noopener',textContent:t}),'  '])));
