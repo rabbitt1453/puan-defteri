@@ -218,6 +218,12 @@ html button.cal{flex:none;width:48px;height:48px;padding:0;border:0;border-radiu
 html .oynatici input[type=range]{appearance:none;flex:1;min-width:40px;height:6px;padding:0;border:0;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--d),color-mix(in srgb,var(--ink) 18%,transparent) var(--d))}
 .oynatici input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ink)}html .oynatici input.ses{flex:0 0 70px}.oynatici span{font-variant-numeric:tabular-nums;font-size:13px}
 @media(max-width:520px){.dalga,.oynatici input.ses,.oynatici input.ses+*{display:none}}
+/* Giriş penceresi */
+html dialog.giris{width:min(420px,94vw);padding:26px 26px 18px;border-radius:24px}html .giris .kapat{position:absolute;top:12px;right:12px;width:36px;height:36px;padding:0;border-radius:50%}
+.girisbas{text-align:center}.girisbas img{width:64px;height:64px}.girisbas h2{margin:6px 0 16px}
+.segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:16px;border:1.5px solid var(--ink);border-radius:99px}html .segment button{border:0;background:none;font-weight:700}html .segment button[aria-pressed=true]{background:var(--acc);color:#fff}
+html button.google{width:100%;padding:12px;border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-weight:700}.veya{display:flex;align-items:center;gap:10px;font-size:13px;opacity:.6}.veya::before,.veya::after{content:'';flex:1;height:1px;background:currentColor}
+.kucuk{font-size:12px;text-align:center;opacity:.7}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -229,7 +235,7 @@ html .oynatici input[type=range]{appearance:none;flex:1;min-width:40px;height:6p
 <script>
 const $=i=>document.getElementById(i),dlg=$('dlg');
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.filter(Boolean));return e};
-let db,user=null,view='k',etiket='',iid='',admin=false,genre='',me=null,pid='',cat='',seq=0,timer;
+let db,user=null,view='k',googleVar=false,etiket='',iid='',admin=false,genre='',me=null,pid='',cat='',seq=0,timer;
 const star=n=>n>0?'★ '+(+n).toFixed(1):'';
 const say=t=>$('durum').textContent=t;
 const check=({data,error})=>{if(error)throw error;return data};
@@ -452,7 +458,9 @@ gonder.disabled=true;const{data,error}=uye?await db.auth.signUp({email,password,
 if(error)return msg.textContent=error.code==='invalid_credentials'?'E-posta ya da şifre yanlış.':error.message;
 if(data.session)return dlg.close();msg.textContent='E-postana gelen onay bağlantısına tıkla. Gelmezse bu adresle zaten üye olabilirsin.'}});
 const link=el('button',{textContent:'Şifresiz bağlantı gönder',onclick:async()=>{if(!mail.value.trim())return msg.textContent='Önce e-postanı yaz.';const{error}=await db.auth.signInWithOtp({email:mail.value.trim(),options:{emailRedirectTo:location.origin,shouldCreateUser:false}});msg.textContent=error?error.message:'E-postandaki bağlantıya tıkla, sonra “Profili düzenle”den şifre belirle.'}});
-dlg.replaceChildren(close(),el('div',{className:'row'},sekme('Giriş yap',false),sekme('Üye ol',true)),el('h2',{textContent:uye?'Üye ol':'Giriş yap'}),el('div',{className:'form',onkeydown:e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')gonder.click()}},mail,sifre,gonder,...(uye?[el('p',{},'Üye olarak ',el('a',{href:'/gizlilik.html',target:'_blank',textContent:'gizlilik metnini'}),' okuduğunu kabul edersin.')]:[link])),msg);
+const google=googleVar&&el('button',{className:'google',textContent:'Google ile devam et',onclick:async()=>{const{error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)msg.textContent=error.message}});
+dlg.className='giris';dlg.onclose=()=>dlg.className='';
+dlg.replaceChildren(...[el('button',{className:'kapat',textContent:'✕',ariaLabel:'Kapat',onclick:()=>dlg.close()}),el('div',{className:'girisbas'},el('img',{src:'/logo.svg',alt:''}),el('h2',{textContent:uye?'Deliğe katıl':'Tekrar hoş geldin'})),el('div',{className:'segment'},sekme('Giriş yap',false),sekme('Üye ol',true)),google,google&&el('p',{className:'veya',textContent:'ya da e-postayla'}),el('div',{className:'form',onkeydown:e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')gonder.click()}},mail,sifre,gonder,...(uye?[]:[link])),el('p',{className:'kucuk'},'Devam ederek ',el('a',{href:'/gizlilik.html',target:'_blank',textContent:'gizlilik metnini'}),' okuduğunu kabul edersin.'),msg].filter(Boolean));
 if(!dlg.open)dlg.showModal()}
 $('ekle').onclick=()=>{if(!user)return login(false);
 const type=el('select',{},...['Şarkı','Albüm','Kitap','Oyun','Mekân','Diğer'].map(t=>el('option',{textContent:t}))),title=el('input',{placeholder:'Adı',maxLength:200}),creator=el('input',{placeholder:'Sanatçı, yazar, semt…',maxLength:100});
@@ -587,6 +595,7 @@ $('ara').oninput=()=>{clearTimeout(timer);oneriNo++;timer=setTimeout(oner,500)};
 document.addEventListener('click',e=>{if(!e.target.closest('#oneri,#ara'))gizle()});
 route();
 (async()=>{try{const c=await(await fetch('/api/config')).json();db=supabase.createClient(c.url,c.key);
+fetch(c.url+'/auth/v1/settings',{headers:{apikey:c.key}}).then(r=>r.json()).then(j=>googleVar=!!j.external?.google).catch(()=>{});
 db.auth.onAuthStateChange((event,s)=>{const ayni=event!=='INITIAL_SESSION'&&(s?.user?.id||null)===(user?.id||null);user=s?.user||null;if(ayni&&event!=='USER_UPDATED')return;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;admin=user?(await db.rpc('is_admin')).data===true:false;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
 $('giris').onclick=()=>user?$('menu').hidden=!$('menu').hidden:login(false);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#giris'))$('menu').hidden=true})}catch(e){say('Ayarlar eksik. README’deki ortam değişkenlerini kontrol et.')}})();
