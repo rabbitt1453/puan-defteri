@@ -196,6 +196,11 @@ html #yan #kat button[aria-pressed=true]{background:var(--acc);color:#fff}#yan b
 #yan button svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #yan p{margin:auto 10px 4px;padding-top:14px;font-size:13px}#yan p a{color:inherit;opacity:.6}html #alt{left:280px;border-radius:18px}
 @media(max-width:520px){html #alt{left:auto;right:8px}}
+.sasirt{display:flex;align-items:center;gap:10px;padding:9px 22px 9px 14px!important}.tavsan{width:38px;height:38px;flex:none}.tavsan .kulak{transform-origin:24px 25px}
+.sasirt:hover .tavsan{animation:hop .45s ease-in-out infinite alternate}.sasirt:hover .kulak{animation:kulak .45s ease-in-out infinite alternate}@keyframes hop{to{transform:translateY(-5px)}}@keyframes kulak{to{transform:scaleY(.86)}}
+html .bas button.tumu{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border:1.5px solid var(--ink);border-radius:99px;background:var(--card);box-shadow:3px 3px 0 var(--ink);font-size:14px;font-weight:700;text-transform:none;letter-spacing:0;transition:transform .18s,box-shadow .18s}
+.tumu i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-style:normal;transition:transform .2s}
+html .bas button.tumu:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--acc)}.tumu:hover i{transform:translateX(4px)}
 </style><script>document.documentElement.dataset.theme=localStorage.tema||''</script></head><body>
 <header><div class="row"><button id="ac" aria-label="Kategoriler">☰</button><button id="ev" aria-label="Ana sayfa"><img class="logo" src="/logo.svg" alt=""><b>rabbithole</b></button><div id="linkler"></div><input id="ara" type="search" placeholder="Ara" aria-label="Ara"><button id="ekle">+ Ekle</button><button id="giris" class="main">Giriş / Üye ol</button></div><div id="menu" hidden></div></header>
 <main><p id="durum" role="status">Yükleniyor…</p><div id="profil"></div><div id="sayfa"></div><div id="satir"></div><div class="grid" id="liste"></div></main>
@@ -494,6 +499,8 @@ function giris(node,from){node?.animate([{opacity:0,transform:from},{opacity:1,t
 const goster0=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){goster0.call(this);giris(this,'translateY(32px) scale(.96)')};
 const bekleyen=()=>document.querySelectorAll('p,#durum').forEach(p=>p.classList.toggle('yukle',/(Yükleniyor|Aranıyor|yükleniyor|Kaydediliyor)…$/.test(p.textContent)));
 new MutationObserver(bekleyen).observe(document.body,{childList:true,subtree:true,characterData:true});bekleyen();
+// Logodaki kulaklarla aynı aileden, göz kırpan tavşan
+const TAVSAN='<svg class="tavsan" viewBox="0 0 48 48" aria-hidden="true"><g class="kulak" fill="#fff"><path d="M18 25C10 17 8 4 13.500 2.500S23 12 23 24z"/><path d="M26 24c0-12 4-23 9.500-21.500S38 17 30 25z"/></g><g fill="#ffb4aa"><ellipse cx="15.500" cy="12" rx="2" ry="6.500" transform="rotate(-18 15.500 12)"/><ellipse cx="32.500" cy="12" rx="2" ry="6.500" transform="rotate(18 32.500 12)"/></g><ellipse cx="24" cy="34" rx="15" ry="12.500" fill="#fff"/><g fill="#241a33"><ellipse cx="18" cy="32" rx="2.2" ry="3"/><path d="M27 32.500q3-3.500 6 0" fill="none" stroke="#241a33" stroke-width="2.2" stroke-linecap="round"/><path d="M22 37h4l-2 2.500z"/></g><g fill="#ff9d91"><circle cx="13.500" cy="38" r="2.5"/><circle cx="34.500" cy="38" r="2.5"/></g></svg>';
 const DELIK=[['🎬','Film','/api/home?k=movie'],['📺','Dizi','/api/home?k=tv'],['🎧','Şarkı','/api/home?k=song'],['💿','Albüm','/api/home?k=album'],['📚','Kitap','/api/home?k=book'],['🎮','Oyun','/api/games']];
 function tavsan(){dlg.replaceChildren(close(),el('h2',{textContent:'Tavşan seni nereye götürsün?'}),el('div',{className:'secim'},...DELIK.map(([i,ad,u])=>el('button',{onclick:()=>atla([u])},el('i',{textContent:i}),ad)),el('button',{className:'main',onclick:()=>atla(DELIK.map(d=>d[2]))},el('i',{textContent:'🕳️'}),'Fark etmez')));if(!dlg.open)dlg.showModal()}
 async function atla(kaynak){dlg.close();if($('dalis'))return;
@@ -521,9 +528,9 @@ $('kat').before(el('small',{className:'baslik',textContent:'Kategoriler'}));
 yan.append(el('small',{className:'baslik',textContent:'Sen'}),el('div',{className:'yanalt'},...ek),...(gizlilik?[gizlilik]:[]))}
 async function home(my){say('');$('liste').replaceChildren();
 {const kelime=['Bugün','hangi','deliğe',user&&me?'dalıyoruz,':'dalıyoruz?',...(user&&me?[me.name+'?']:[])];
-$('satir').append(el('section',{className:'karsilama'},el('h1',{},...kelime.flatMap((k,n)=>{const w=el('span',{textContent:k,className:user&&me&&n===4?'ad':''});w.style.animationDelay=n*.11+'s';return[w,' ']})),el('button',{className:'main sasirt',textContent:'🐇 Tavşanı takip et',onclick:()=>tavsan()})))}
+$('satir').append(el('section',{className:'karsilama'},el('h1',{},...kelime.flatMap((k,n)=>{const w=el('span',{textContent:k,className:user&&me&&n===4?'ad':''});w.style.animationDelay=n*.11+'s';return[w,' ']})),el('button',{className:'main sasirt',onclick:()=>tavsan(),innerHTML:TAVSAN+'<span>Tavşanı takip et</span>'})))}
 hero(my);if(user)takipSirasi(my);recent(my);
-const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{textContent:'Tümü',onclick:()=>pick(c)})),strip);$('satir').append(box);
+const row=(title,c,source)=>{const strip=el('div',{className:'serit'},el('p',{textContent:'Yükleniyor…'})),box=el('section',{},el('div',{className:'bas'},el('h2',{textContent:title}),c&&el('button',{className:'tumu',onclick:()=>pick(c),innerHTML:'<span>Hepsini gör</span><i>→</i>'})),strip);$('satir').append(box);
 source().then(list=>{if(my!==seq)return;if(list.length)strip.replaceChildren(...list.map(tile));else box.remove()}).catch(()=>{if(my===seq)strip.replaceChildren(el('p',{textContent:'Şu an alınamadı.'}))})};
 const api=k=>()=>fetch('/api/home?k='+k).then(r=>{if(!r.ok)throw 0;return r.json()});
 row('Sitede en çok puanlananlar','',async()=>check(await db.from('item_stats').select('*').gt('votes',0).order('votes',{ascending:false}).limit(20)));
