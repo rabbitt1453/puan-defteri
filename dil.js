@@ -8,6 +8,10 @@ if(DIL==='tr')return;document.documentElement.lang=DIL;
 // Dış kaynaklardan gelen metinler de seçilen dilde istensin
 const fetch0=window.fetch.bind(window);window.fetch=(u,o)=>fetch0(typeof u==='string'&&/^\/api\/(search|home|detail|games|music)\b/.test(u)?u+(u.includes('?')?'&':'?')+'lang='+DIL:u,o);
 const SOZLUK=`Film|Movie|Film
+Rabbithole’u uygulama gibi kullan|Use Rabbithole like an app|Utilise Rabbithole comme une appli
+Paylaş düğmesine dokun|Tap the Share button|Touche le bouton Partager
+“Ana Ekrana Ekle”yi seç|Choose “Add to Home Screen”|Choisis « Sur l’écran d’accueil »
+Sağ üstten “Ekle”ye dokun|Tap “Add” at the top right|Touche « Ajouter » en haut à droite
 Uygulamayı indir|Get the app|Installer l’appli
 Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.|In Safari, tap Share, then “Add to Home Screen”.|Dans Safari, touche Partager puis « Sur l’écran d’accueil ».
 Tarayıcı menüsünden “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.|Choose “Install app” or “Add to Home screen” in your browser menu.|Choisis « Installer l’application » dans le menu du navigateur.

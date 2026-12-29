@@ -86,12 +86,17 @@ window.onhashchange=()=>{durdur();if(route()){scrollTo(0,0);load()}else if(['i',
 route();
 
 // Uygulamayı indir düğmesi
-{let istem=null;const kurulu=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+{let istem=null;const iosMu=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const kurulu=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 navigator.serviceWorker?.register('/sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();istem=e});
 const indir=async()=>{drawer(false);if(istem){istem.prompt();await istem.userChoice;istem=null;return}
-const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const ios=iosMu;
 pencere('Uygulamayı indir',el('p',{textContent:ios?'Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.':'Tarayıcı menüsünden “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.'}),el('p',{textContent:'Seçenek yoksa siteyi Chrome ya da Edge ile aç.'}))};
+if(!kurulu&&iosMu&&!localStorage.kurNot){const paylas='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
+const kart=el('aside',{id:'kurkart'},el('button',{className:'x',textContent:'✕',ariaLabel:'Kapat',onclick:()=>{localStorage.kurNot=1;kart.remove()}}),el('b',{textContent:'Rabbithole’u uygulama gibi kullan'}),
+el('ol',{},el('li',{},el('span',{textContent:'Paylaş düğmesine dokun'}),el('i',{innerHTML:paylas})),el('li',{textContent:'“Ana Ekrana Ekle”yi seç'}),el('li',{textContent:'Sağ üstten “Ekle”ye dokun'})));document.body.append(kart);
+document.head.append(el('style',{textContent:`#kurkart{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:12;max-width:420px;margin:auto;padding:14px 16px;background:var(--card);border:1.5px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink)}
+#kurkart b{display:block;padding-right:36px}#kurkart ol{margin:8px 0 0;padding-left:20px}#kurkart li{margin:4px 0}#kurkart i{display:inline-block;vertical-align:middle;margin-left:8px}#kurkart i svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}html #kurkart .x{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border-radius:50%}`}))}
 if(!kurulu){const b=el('button',{className:'main indir',onclick:indir},el('span',{textContent:'Uygulamayı indir'}));$('yan').querySelector('.yanalt')?.after(b);
 window.addEventListener('appinstalled',()=>b.remove());
 document.head.append(el('style',{textContent:'html #yan button.indir{margin:10px 6px 0;padding:11px;border-radius:99px;justify-content:center;text-align:center;box-shadow:3px 3px 0 var(--ink)}'}))}}
