@@ -126,7 +126,7 @@ async function record(id, kind, force) {
 }
 
 // Şarkı sayfasının sağ sütunu (yalnızca sayfa açılınca istenir)
-async function extra(id) {
+async function extra(id, yerel = 'tr-TR') {
   const x = (await apple(`lookup?id=${id}&country=TR`))[0];
   if (!x) return undefined;
   const list = async path => (await apple(path).catch(() => [])).map(toRow).filter(r => r?.kind === 'song');
@@ -138,7 +138,7 @@ async function extra(id) {
   const sure = x.trackTimeMillis ? Math.round(x.trackTimeMillis / 1000) : 0;
   return {
     facts: [['Süre', sure ? `${Math.floor(sure / 60)}:${String(sure % 60).padStart(2, '0')}` : ''], ['Tür', x.primaryGenreName],
-      ['Çıkış', x.releaseDate ? new Date(x.releaseDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''],
+      ['Çıkış', x.releaseDate ? new Date(x.releaseDate).toLocaleDateString(yerel, { day: 'numeric', month: 'long', year: 'numeric' }) : ''],
       ['Parça', x.trackNumber ? `${x.trackNumber} / ${x.trackCount}` : ''], ['İçerik', x.trackExplicitness === 'explicit' ? 'Sansürsüz (E)' : '']].filter(f => f[1]),
     album: album.filter(r => r.apple_id !== Number(id)).map(toItem),
     artist: artist.filter(r => r.apple_id !== Number(id) && r.album_id !== x.collectionId).slice(0, 6).map(toItem)
@@ -165,7 +165,7 @@ module.exports = async (req, res) => {
       if (!row) return res.status(404).json({ error: 'Bulunamadı' });
       res.setHeader('Cache-Control', req.query.refresh ? 'no-store' : 's-maxage=3600');
       return res.json({
-        extra: m[1] === 'song' && req.query.tam ? await extra(m[2]).catch(() => undefined) : undefined,
+        extra: m[1] === 'song' && req.query.tam ? await extra(m[2], { en: 'en-US', fr: 'fr-FR' }[req.query.lang]).catch(() => undefined) : undefined,
         base: toItem(row), preview: row.preview_url, link: row.removed ? null : row.apple_url,
         rows: row.kind === 'song' ? [['Albüm', row.album]] : [],
         tracks: row.kind === 'album' ? (await tracks(row).catch(() => [])).map(toItem) : undefined

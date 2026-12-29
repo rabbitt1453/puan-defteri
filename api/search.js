@@ -1,9 +1,10 @@
 // TMDB anahtarı yalnızca sunucuda durur.
 module.exports = async (req, res) => {
+  const dil = { en: ['en-US', 'english'], fr: ['fr-FR', 'french'] }[req.query.lang] || ['tr-TR', 'turkish'];
   const q = String(req.query.q || '').slice(0, 80);
   const path = q ? `search/multi?query=${encodeURIComponent(q)}&` : 'trending/all/week?';
   try {
-    const r = await fetch(`https://api.themoviedb.org/3/${path}language=tr-TR&include_adult=false`,
+    const r = await fetch(`https://api.themoviedb.org/3/${path}language=${dil[0]}&include_adult=false`,
       { headers: { Authorization: `Bearer ${process.env.TMDB_TOKEN}` } });
     if (!r.ok) throw new Error(r.status);
     const { results } = await r.json();

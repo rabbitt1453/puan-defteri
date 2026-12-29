@@ -1,5 +1,6 @@
 // Bilgi penceresi: TMDB (film, dizi), Open Library (kitap), Apple (30 sn şarkı önizlemesi).
 module.exports = async (req, res) => {
+  const dil = { en: ['en-US', 'english'], fr: ['fr-FR', 'french'] }[req.query.lang] || ['tr-TR', 'turkish'];
   const id = String(req.query.id || '');
   const get = async (url, headers) => {
     const ask = () => fetch(url, { headers: { 'User-Agent': 'PuanDefteri/1.0 (https://puan-defteri.vercel.app)', ...headers } });
@@ -11,7 +12,7 @@ module.exports = async (req, res) => {
   try {
     let out = {}, m;
     if ((m = id.match(/^tmdb-(movie|tv)-(\d+)$/))) {
-      const d = await get(`https://api.themoviedb.org/3/${m[1]}/${m[2]}?language=tr-TR&append_to_response=credits,videos,images&include_video_language=tr,en,null&include_image_language=null`, { Authorization: `Bearer ${process.env.TMDB_TOKEN}` });
+      const d = await get(`https://api.themoviedb.org/3/${m[1]}/${m[2]}?language=${dil[0]}&append_to_response=credits,videos,images&include_video_language=${dil[0].slice(0,2)},en,null&include_image_language=null`, { Authorization: `Bearer ${process.env.TMDB_TOKEN}` });
       const names = a => (a || []).map(x => x.name).join(', ');
       out = {
         base: { type: m[1] === 'movie' ? 'Film' : 'Dizi', title: d.title || d.name, creator: '', year: (d.release_date || d.first_air_date || '').slice(0, 4), poster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : null },
