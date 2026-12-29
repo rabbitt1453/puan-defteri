@@ -51,7 +51,31 @@ yaz('En sevdiklerim',70,1030,40,'#6b6275',600);iyi.forEach((r,k)=>yaz(`${k+1}. $
 pencere('Yıl özetin',c,el('div',{className:'row'},el('button',{className:'main',textContent:'Görseli indir',onclick:()=>el('a',{href:c.toDataURL('image/png'),download:`rabbithole-${yil}.png`}).click()}),navigator.share&&el('button',{textContent:'Paylaş',onclick:()=>c.toBlob(b=>navigator.share({files:[new File([b],'rabbithole.png',{type:'image/png'})]}).catch(()=>{}))})))}
 
 // ---- mevcut işlevlere bağlanma ----
-const header0=header;header=function(){header0();zil();if(user)$('menu').prepend(el('button',{textContent:'Yıl özetim',onclick:()=>{$('menu').hidden=true;yilOzeti()}}),...(admin?[el('button',{textContent:'Şikâyetler',onclick:()=>{$('menu').hidden=true;sikayetler()}})]:[]))};
+const ikon=d=>el('span',{className:'mi',innerHTML:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`});
+const YOL={Profilim:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-5 15-5 16 0','Profili düzenle':'M4 20h4L19 9l-4-4L4 16zM13 7l4 4','Yıl özetim':'M4 20V10M10 20V4M16 20v-7M21 20H3','Listeni taşı':'M12 15V3M7 8l5-5 5 5M4 15v5h16v-5',Ayarlar:'M4 7h10M18 7h2M4 17h4M12 17h8M16 9a2 2 0 100-4 2 2 0 000 4zM10 19a2 2 0 100-4 2 2 0 000 4z','Şikâyetler':'M5 21V4h13l-3 4 3 4H5','Çıkış yap':'M10 4H4v16h6M15 8l4 4-4 4M19 12H9'};
+const susle=x=>{const ad=x.textContent;x.prepend(ikon(YOL[ad]||YOL.Profilim));return x};
+const header0=header;header=function(){header0();zil();if(!user)return;const m=$('menu'),b=Object.fromEntries([...m.querySelectorAll('button')].map(x=>[x.textContent,x]));
+const yap=(ad,f)=>el('button',{textContent:ad,onclick:()=>{m.hidden=true;f()}}),grup=(...x)=>el('div',{className:'grup'},...x.filter(Boolean).map(susle));
+m.replaceChildren(el('div',{className:'kim'},avatar(me,user.email),el('span',{},el('b',{textContent:me?.name||'Adın yok'}),el('small',{textContent:user.email}))),
+grup(b.Profilim,b['Profili düzenle']),grup(yap('Yıl özetim',yilOzeti),b['Listeni taşı']),grup(b.Ayarlar,admin&&yap('Şikâyetler',sikayetler)),grup(b['Çıkış yap']))};
+// Sol menüdeki "Sen" bölümü
+{const k=document.querySelector('.yanalt');if(k){const var1=[...k.children],bul=ad=>var1.find(x=>x.textContent===ad);
+const yap=(ad,f)=>el('button',{onclick:()=>{drawer(false);f()}},...ikon(YOL[ad]).childNodes,el('span',{textContent:ad}));
+k.replaceChildren(...[yap('Profilim',()=>{if(!user)return login(false);document.querySelector('[data-v=d]').click()}),yap('Yıl özetim',yilOzeti),bul('Üye ara'),bul('Listeni taşı'),bul('Ayarlar')].filter(Boolean))}}
+document.head.append(el('style',{textContent:`
+#linkler{gap:2px;padding:4px;border:1.5px solid var(--ink);border-radius:99px;background:var(--card);box-shadow:3px 3px 0 var(--ink)}
+html #linkler button{padding:6px 12px;border:0;border-radius:99px;background:none;transition:background .2s,color .2s,transform .2s}
+html #linkler button:hover{background:color-mix(in srgb,var(--acc) 16%,transparent);transform:translateY(-2px)}html #linkler button[aria-pressed=true]{background:var(--acc);color:#fff}
+@media(max-width:1000px){#linkler{box-shadow:none}}@media(max-width:700px){#linkler{display:flex}}
+html #ara{border:1.5px solid var(--ink);padding-left:44px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8194' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 16px 50%/18px}
+html #ara:focus{box-shadow:3px 3px 0 var(--acc);outline:0;border-color:var(--acc)}
+html #menu{width:264px;padding:8px;border-radius:18px;box-shadow:6px 6px 0 var(--ink)}#menu:not([hidden]){gap:0}
+.kim{display:flex;align-items:center;gap:12px;padding:8px 8px 12px}.kim span:last-child{min-width:0}.kim b{display:block;font-size:17px}.kim small{display:block;opacity:.6;overflow:hidden;text-overflow:ellipsis}
+.grup{display:grid;gap:2px;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+html #menu .grup button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:12px;background:none;text-align:left}
+html #menu .grup button:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.mi{display:flex}.mi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`}));
+if(user)header();
 const yorumlar0=yorumlar;yorumlar=async function(i,hedef){await yorumlar0(i,hedef);hedef.firstElementChild?.after(el('button',{textContent:'+ Kendi listeme ekle',onclick:()=>listeyeEkle(i)}))};
 const ozet0=ozet;ozet=async function(uid,rows){const my=seq;await ozet0(uid,rows);const{data}=await db.from('lists').select('*,list_items(item_id)').eq('user_id',uid).order('created_at',{ascending:false});if(my!==seq)return;
 if(user?.id===uid)$('profil').append(el('button',{className:'main',textContent:'Yıl özetimi oluştur',onclick:yilOzeti}));

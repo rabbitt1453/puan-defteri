@@ -603,4 +603,4 @@ fetch(c.url+'/auth/v1/settings',{headers:{apikey:c.key}}).then(r=>r.json()).then
 db.auth.onAuthStateChange((event,s)=>{const ayni=event!=='INITIAL_SESSION'&&(s?.user?.id||null)===(user?.id||null);user=s?.user||null;if(ayni&&event!=='USER_UPDATED')return;setTimeout(async()=>{me=user?(await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data:null;admin=user?(await db.rpc('is_admin')).data===true:false;header();if(event!=='TOKEN_REFRESHED')load();if(user&&!me&&event==='SIGNED_IN'&&!dlg.open)edit()})});
 $('giris').onclick=()=>user?$('menu').hidden=!$('menu').hidden:login(false);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#giris'))$('menu').hidden=true})}catch(e){say('Ayarlar eksik. README’deki ortam değişkenlerini kontrol et.')}})();
-</script><script src="/ek.js"></script></body></html>
+</script><script src="/ek.js"></script><script src="/dil.js"></script></body></html>
