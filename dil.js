@@ -5,7 +5,11 @@ const sec=()=>{const s=document.createElement('select');s.ariaLabel='Language';s
 document.getElementById('giris').before(sec());document.getElementById('yan').append(sec());
 document.head.insertAdjacentHTML('beforeend','<style>html nav button span{white-space:nowrap}html select.dilsec{padding:6px 8px;font-weight:700;border:1.5px solid var(--ink)}#yan select.dilsec{align-self:flex-start;margin:6px 10px}@media(max-width:700px){header select.dilsec{display:none}}</style>');
 if(DIL==='tr')return;document.documentElement.lang=DIL;
+// Dış kaynaklardan gelen metinler de seçilen dilde istensin
+const fetch0=window.fetch.bind(window);window.fetch=(u,o)=>fetch0(typeof u==='string'&&/^\/api\/(search|home|detail|games|music)\b/.test(u)?u+(u.includes('?')?'&':'?')+'lang='+DIL:u,o);
 const SOZLUK=`Film|Movie|Film
+Sansürsüz (E)|Explicit (E)|Explicite (E)
+İçerik|Content|Contenu
 Dizi|Series|Série
 Şarkı|Song|Chanson
 Albüm|Album|Album
