@@ -8,6 +8,10 @@ if(DIL==='tr')return;document.documentElement.lang=DIL;
 // Dış kaynaklardan gelen metinler de seçilen dilde istensin
 const fetch0=window.fetch.bind(window);window.fetch=(u,o)=>fetch0(typeof u==='string'&&/^\/api\/(search|home|detail|games|music)\b/.test(u)?u+(u.includes('?')?'&':'?')+'lang='+DIL:u,o);
 const SOZLUK=`Film|Movie|Film
+Uygulamayı indir|Get the app|Installer l’appli
+Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.|In Safari, tap Share, then “Add to Home Screen”.|Dans Safari, touche Partager puis « Sur l’écran d’accueil ».
+Tarayıcı menüsünden “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.|Choose “Install app” or “Add to Home screen” in your browser menu.|Choisis « Installer l’application » dans le menu du navigateur.
+Seçenek yoksa siteyi Chrome ya da Edge ile aç.|If you don’t see it, open the site in Chrome or Edge.|Sinon, ouvre le site avec Chrome ou Edge.
 Sansürsüz (E)|Explicit (E)|Explicite (E)
 İçerik|Content|Contenu
 Dizi|Series|Série

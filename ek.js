@@ -84,3 +84,14 @@ const route0=route;route=function(){const m=location.hash.match(/^#l=([0-9a-f-]{
 const load0=load;load=async function(){if(view!=='liste')return load0();const my=++seq;for(const k of['profil','satir','sayfa','liste'])$(k).replaceChildren();return listeSayfasi(my)};
 window.onhashchange=()=>{durdur();if(route()){scrollTo(0,0);load()}else if(['i','u','t','liste'].includes(view)){view='k';load()}};
 route();
+
+// Uygulamayı indir düğmesi
+{let istem=null;const kurulu=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+navigator.serviceWorker?.register('/sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();istem=e});
+const indir=async()=>{drawer(false);if(istem){istem.prompt();await istem.userChoice;istem=null;return}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+pencere('Uygulamayı indir',el('p',{textContent:ios?'Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.':'Tarayıcı menüsünden “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.'}),el('p',{textContent:'Seçenek yoksa siteyi Chrome ya da Edge ile aç.'}))};
+if(!kurulu){const b=el('button',{className:'main indir',onclick:indir},el('span',{textContent:'Uygulamayı indir'}));$('yan').querySelector('.yanalt')?.after(b);
+window.addEventListener('appinstalled',()=>b.remove());
+document.head.append(el('style',{textContent:'html #yan button.indir{margin:10px 6px 0;padding:11px;border-radius:99px;justify-content:center;text-align:center;box-shadow:3px 3px 0 var(--ink)}'}))}}
