@@ -14,11 +14,13 @@
       "src": "/ikon-192.png",
       "sizes": "192x192",
       "type": "image/png"
+      "purpose": "any"
     },
     {
       "src": "/ikon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+      "purpose": "any"
     },
     {
       "src": "/ikon-512.png",
@@ -34,8 +36,8 @@
   { "src": "/mobileeng.png", "sizes": "738x1600", "type": "image/png", "form_factor": "narrow" },
   { "src": "/mobilefra.png", "sizes": "738x1600", "type": "image/png", "form_factor": "narrow" },
   { "src": "/pc1920x1080tr.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide" },
-  { "src": "/pc1920x1080fra.png", "sizes": "1905x1080", "type": "image/png", "form_factor": "wide" },
-  { "src": "/pc1920x1080eng.png", "sizes": "1905x1080", "type": "image/png", "form_factor": "wide" }
+  { "src": "/pc1920x1080fra.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide" },
+  { "src": "/pc1920x1080eng.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide" }
 ],
   "shortcuts": [
     {
