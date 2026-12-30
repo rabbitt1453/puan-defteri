@@ -1,1 +1,75 @@
-{"name": "Rabbithole", "short_name": "Rabbithole", "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#241a33", "theme_color": "#f4eee2", "icons": [{"src": "/app-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/app-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}], "shortcuts": [{"name": "Ara", "url": "/?git=ara", "icons": [{"src": "/app-192.png", "sizes": "192x192"}]}, {"name": "Tavşanı takip et", "url": "/?git=tavsan", "icons": [{"src": "/app-192.png", "sizes": "192x192"}]}, {"name": "Listem", "url": "/?git=listem", "icons": [{"src": "/app-192.png", "sizes": "192x192"}]}, {"name": "Bildirimler", "url": "/?git=bildirim", "icons": [{"src": "/app-192.png", "sizes": "192x192"}]}]}
+{
+  "name": "Rabbithole",
+  "short_name": "Rabbithole",
+  "description": "Film, dizi, müzik, kitap ve oyun puanla",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#241a33",
+  "theme_color": "#f4eee2",
+  "icons": [
+    {
+      "src": "/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ara",
+      "url": "/?git=ara",
+      "icons": [
+        {
+          "src": "/app-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Tavşanı takip et",
+      "url": "/?git=tavsan",
+      "icons": [
+        {
+          "src": "/app-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Listem",
+      "url": "/?git=listem",
+      "icons": [
+        {
+          "src": "/app-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Bildirimler",
+      "url": "/?git=bildirim",
+      "icons": [
+        {
+          "src": "/app-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
