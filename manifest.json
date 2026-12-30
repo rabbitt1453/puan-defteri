@@ -29,7 +29,6 @@
   ],
 "screenshots": [
   { "src": "/mobiletr.png", "sizes": "360x800", "type": "image/png", "form_factor": "narrow" },
-  { "src": "/mobiletr_2.png", "sizes": "360x800", "type": "image/png", "form_factor": "narrow" },
   { "src": "/mobilemenu.png", "sizes": "360x800", "type": "image/png", "form_factor": "narrow" },
   { "src": "/mobiletrseries.png", "sizes": "360x800", "type": "image/png", "form_factor": "narrow" },
   { "src": "/mobileeng.png", "sizes": "360x800", "type": "image/png", "form_factor": "narrow" },
