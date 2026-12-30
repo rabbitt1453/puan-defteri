@@ -32,7 +32,7 @@
   ]
 }
 
-  ],
+
 "screenshots": [
   { "src": "/mobiletr.png", "sizes": "738x1600", "type": "image/png", "form_factor": "narrow" },
   { "src": "/mobilemenu.png", "sizes": "738x1600", "type": "image/png", "form_factor": "narrow" },
