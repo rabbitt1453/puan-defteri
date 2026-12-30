@@ -1,3 +1,10 @@
-// Kurulabilir uygulama için en küçük servis çalışanı; hiçbir şeyi önbelleğe almaz.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('fetch', () => {});
+self.addEventListener('push', e => {
+  const d = e.data?.json() || {};
+  e.waitUntil(self.registration.showNotification(d.title || 'Rabbithole', { body: d.body, icon: '/app-192.png', data: d.url || '/' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.openWindow(e.notification.data));
+});

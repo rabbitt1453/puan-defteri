@@ -118,3 +118,32 @@ if(localStorage.davet){const d=localStorage.davet;db.rpc('accept_invite',{davet:
 $('menu').querySelector('.grup')?.after(el('div',{className:'grup'},el('button',{onclick:()=>{$('menu').hidden=true;davet()}},el('span',{textContent:'💌'}),el('span',{textContent:'Arkadaşını davet et'}))))};
 $('yan').querySelector('.yanalt')?.append(el('button',{onclick:()=>{drawer(false);davet()}},el('span',{textContent:'💌'}),el('span',{textContent:'Arkadaşını davet et'})));
 if(user)header()}
+
+// ---- Uygulama hissi, kısayollar, anlık bildirim ----
+{const uygulama=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ara=()=>{scrollTo({top:0,behavior:'smooth'});$('ara').focus()};
+const hedef=new URLSearchParams(location.search).get('git');
+if(hedef){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>({ara,tavsan,listem:()=>document.querySelector('[data-v=l]').click(),bildirim:()=>user?bildirimler():login(false)})[hedef]?.(),900)}
+document.head.append(el('style',{textContent:`
+#sayfa>*,#satir>*,#liste>*{animation:gir .35s cubic-bezier(.22,1,.36,1) both}@keyframes gir{from{opacity:0;transform:translateY(14px)}}
+button{-webkit-tap-highlight-color:transparent}button:active{scale:.96}
+html.uygulama{overscroll-behavior-y:contain}html.uygulama body{-webkit-user-select:none;user-select:none}html.uygulama input,html.uygulama textarea{user-select:text}
+html.uygulama nav{left:0;right:0;transform:none;bottom:0;width:100%;border-width:1.5px 0 0;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px #0002;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+html.uygulama nav button{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px}html.uygulama nav button[aria-pressed=true]{flex-grow:1}
+#acilis{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;background:#241a33;color:#ff7a5c;font-weight:800;font-size:30px;transition:opacity .4s}
+#acilis img{width:128px;border-radius:30px;animation:zip .6s ease-in-out infinite alternate}`}));
+if(uygulama){document.documentElement.classList.add('uygulama');
+const a=el('div',{id:'acilis'},el('img',{src:'/app-192.png',alt:''}),el('span',{textContent:'rabbithole'}));document.body.append(a);setTimeout(()=>{a.style.opacity=0;setTimeout(()=>a.remove(),400)},900);
+const ek=(ad,d,f)=>el('button',{onclick:f},...ikon(d).childNodes,el('span',{textContent:ad}));
+document.querySelector('[data-v=k]').after(ek('Ara','M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',ara),ek('Tavşan','M9 11C6 8 6 3 8 3s3 4 3 7M15 11c3-3 3-8 1-8s-3 4-3 7M12 21a6 5 0 100-10 6 5 0 000 10z',()=>tavsan()))}
+// Anlık bildirim aç/kapat
+async function anlik(){if(!user)return login(false);const msg=el('p',{role:'status'});
+const calisir='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+pencere('Telefon bildirimleri',el('p',{textContent:calisir?'Beğeni, yanıt ve takipçilerden haberin olsun.':'Bu tarayıcı desteklemiyor. iPhone’da önce siteyi ana ekrana ekleyip oradan aç.'}),...(calisir?[el('div',{className:'form'},el('button',{className:'main',textContent:'Bildirimleri aç',onclick:async()=>{try{
+if(await Notification.requestPermission()!=='granted')return msg.textContent='İzin verilmedi.';
+const{vapid}=await(await fetch('/api/config')).json();if(!vapid)return msg.textContent='Bildirimler henüz ayarlanmadı.';
+const key=Uint8Array.from(atob(vapid.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+check(await db.rpc('save_push',{s:sub.toJSON()}));msg.textContent='Bildirimler açık.'}catch(e){msg.textContent='Açılamadı: '+e.message}}}),
+el('button',{textContent:'Kapat bu cihazda',onclick:async()=>{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await db.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}msg.textContent='Bildirimler kapalı.'}}))]:[]),msg)}
+$('yan').querySelector('.yanalt')?.append(el('button',{onclick:()=>{drawer(false);anlik()}},el('span',{textContent:'🔔'}),el('span',{textContent:'Telefon bildirimleri'})))}
