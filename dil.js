@@ -8,6 +8,10 @@ if(DIL==='tr')return;document.documentElement.lang=DIL;
 // Dış kaynaklardan gelen metinler de seçilen dilde istensin
 const fetch0=window.fetch.bind(window);window.fetch=(u,o)=>fetch0(typeof u==='string'&&/^\/api\/(search|home|detail|games|music)\b/.test(u)?u+(u.includes('?')?'&':'?')+'lang='+DIL:u,o);
 const SOZLUK=`Film|Movie|Film
+Arkadaşını davet et|Invite a friend|Inviter un ami
+Bu bağlantıdan üye olan arkadaşınla birbirinizi otomatik takip edersiniz.|You and a friend who signs up with this link will follow each other.|Toi et l’ami inscrit via ce lien vous suivrez mutuellement.
+Paylaş|Share|Partager
+Kopyalandı|Copied|Copié
 Rabbithole’u uygulama gibi kullan|Use Rabbithole like an app|Utilise Rabbithole comme une appli
 Paylaş düğmesine dokun|Tap the Share button|Touche le bouton Partager
 “Ana Ekrana Ekle”yi seç|Choose “Add to Home Screen”|Choisis « Sur l’écran d’accueil »

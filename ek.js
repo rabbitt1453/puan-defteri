@@ -100,3 +100,21 @@ document.head.append(el('style',{textContent:`#kurkart{position:fixed;left:12px;
 if(!kurulu){const b=el('button',{className:'main indir',onclick:indir},el('span',{textContent:'Uygulamayı indir'}));$('yan').querySelector('.yanalt')?.after(b);
 window.addEventListener('appinstalled',()=>b.remove());
 document.head.append(el('style',{textContent:'html #yan button.indir{margin:10px 6px 0;padding:11px;border-radius:99px;justify-content:center;text-align:center;box-shadow:3px 3px 0 var(--ink)}'}))}}
+
+// Davet bağlantısı: ?davet=KOD
+{const kod=new URLSearchParams(location.search).get('davet');
+if(/^[0-9a-f-]{36}$/.test(kod||'')){localStorage.davet=kod;history.replaceState(null,'',location.pathname+location.hash);
+setTimeout(()=>{if(!user&&db&&!dlg.open)login(true)},2000)}
+async function davet(){if(!user)return login(true);
+let{data}=await db.from('invites').select('code').eq('user_id',user.id).maybeSingle();
+if(!data)({data}=await db.from('invites').insert({user_id:user.id}).select('code').single());
+if(!data)return pencere('Arkadaşını davet et',el('p',{textContent:'Bağlantı oluşturulamadı.'}));
+const url=location.origin+'/?davet='+data.code,msg=el('p',{role:'status'});
+pencere('Arkadaşını davet et',el('p',{textContent:'Bu bağlantıdan üye olan arkadaşınla birbirinizi otomatik takip edersiniz.'}),el('div',{className:'form'},el('input',{readOnly:true,value:url,ariaLabel:'Davet bağlantısı'}),
+el('button',{className:'main',textContent:'Bağlantıyı kopyala',onclick:()=>navigator.clipboard.writeText(url).then(()=>msg.textContent='Kopyalandı')}),
+navigator.share&&el('button',{textContent:'Paylaş',onclick:()=>navigator.share({title:'Rabbithole',url}).catch(()=>{})})),msg)}
+const header1=header;header=function(){header1();if(!user)return;
+if(localStorage.davet){const d=localStorage.davet;db.rpc('accept_invite',{davet:d}).then(({error})=>{if(!error)delete localStorage.davet})}
+$('menu').querySelector('.grup')?.after(el('div',{className:'grup'},el('button',{onclick:()=>{$('menu').hidden=true;davet()}},el('span',{textContent:'💌'}),el('span',{textContent:'Arkadaşını davet et'}))))};
+$('yan').querySelector('.yanalt')?.append(el('button',{onclick:()=>{drawer(false);davet()}},el('span',{textContent:'💌'}),el('span',{textContent:'Arkadaşını davet et'})));
+if(user)header()}
